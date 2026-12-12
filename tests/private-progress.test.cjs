@@ -1,0 +1,10 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const html=fs.readFileSync(path.join(__dirname,'../site/progress/index.html'),'utf8');
+const code=html.match(/<script>([\s\S]*?)<\/script>/)[1];
+const setup=code.slice(0,code.indexOf("bind('save'"));
+const ctx=vm.createContext({TextEncoder,TextDecoder,crypto:require('node:crypto').webcrypto,btoa,atob});
+vm.runInContext(setup+'\n;globalThis.api={fresh,count,valid,seal,open};',ctx);
+const {fresh,count,valid,seal,open}=ctx.api;
+test('ten isolated stories and evidence-gated milestones',()=>{const s=fresh();assert.equal(s.stories.length,10);assert.equal(s.stories.reduce((n,r)=>n+r.stages.length,0),100);assert.equal(count(s.stories[0]),0);s.stories[0].stages[0].done=true;assert.equal(valid(s),false);s.stories[0].stages[0].evidence='Synthetic test';assert.equal(valid(s),true);assert.equal(count(s.stories[0]),1);assert.equal(count(s.stories[1]),0);});
+test('encrypted backup round trips private story, full backup, rejects wrong key and tampering',async()=>{const s=fresh();s.stories[0].title='SECRET synthetic title';s.fullBackup='{"schemaVersion":1,"sessions":[],"studio":{}}';const password='test-only-long-passphrase';const a=await seal(s,password);const b=await seal(s,password);assert.notEqual(a.salt,b.salt);assert.notEqual(a.iv,b.iv);assert.equal(JSON.stringify(a).includes(s.stories[0].title),false);assert.equal(JSON.stringify(await open(a,password)),JSON.stringify(s));await assert.rejects(open(a,'wrong-password-long'));const raw=Buffer.from(a.ciphertext,'base64');raw[0]^=1;await assert.rejects(open({...a,ciphertext:raw.toString('base64')},password));});
+test('public progress UI scripts parse and no automatic network upload',()=>{new vm.Script(code);assert.match(html,/connect-src 'none'/);assert.doesNotMatch(html,/drive\.google\.com\/drive\/folders\//);});
