@@ -6,6 +6,7 @@ on:
     paths:
       - 'site/**'
       - 'tests/**'
+      - 'tools/**'
       - 'package.json'
       - '.github/workflows/pages.yml'
 permissions:
@@ -22,6 +23,7 @@ jobs:
         with:
           node-version: '22'
       - run: npm test
+      - run: npm run check
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

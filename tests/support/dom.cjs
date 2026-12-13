@@ -1,0 +1,16 @@
+/* Small DOM simulation for handler/state tests. Not a browser or layout engine. */
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+class Element{
+ constructor(tag){this.tagName=tag.toUpperCase();this.children=[];this.parentNode=null;this.attrs={};this.listeners={};this.value='';this.checked=false;this.hidden=false;this.disabled=false;this.files=[];this.className='';this._text='';this.classList={add:(n)=>{this.className+=' '+n;}};}
+ append(...nodes){for(let n of nodes){if(typeof n==='string'){const t=new Element('#text');t._text=n;n=t;}n.parentNode=this;this.children.push(n);}}
+ replaceChildren(...nodes){for(const n of this.children)n.parentNode=null;this.children=[];this._text='';this.append(...nodes);}
+ set textContent(v){this._text=String(v);this.children=[];}get textContent(){return this._text+this.children.map(n=>n.textContent).join('');}
+ setAttribute(k,v){this.attrs[k]=String(v);}getAttribute(k){return this.attrs[k]??null;}
+ addEventListener(k,fn){(this.listeners[k]??=[]).push(fn);}remove(){if(this.parentNode)this.parentNode.children=this.parentNode.children.filter(x=>x!==this);this.parentNode=null;}
+ click(){return this.onclick?.();}
+ async emit(type){await this['on'+type]?.({target:this,preventDefault(){}});for(const f of this.listeners[type]||[])await f({target:this,preventDefault(){}});}
+}
+function descendants(n){return [n,...n.children.flatMap(descendants)];}
+function setup(initial=null){const body=new Element('body'),ids={};for(const id of ['nav','heading','storage-status','notice','interaction','project-picker','content','backup-shortcut','lock']){const n=new Element(id==='nav'?'nav':id==='interaction'?'fieldset':'div');n.id=id;ids[id]=n;body.append(n);}const document={body,getElementById:id=>ids[id]||null,createElement:t=>new Element(t),createTextNode:t=>{const n=new Element('#text');n._text=t;return n;},querySelectorAll:q=>q==='#nav button'?descendants(ids.nav).filter(x=>x.tagName==='BUTTON'):[]};const map=new Map();if(initial!==null)map.set('oso-private-progress-encrypted-v1',initial);const localStorage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v)};const listeners={},clipboard=[];const window={addEventListener:(n,f)=>(listeners[n]??=[]).push(f)};const context={document,window,localStorage,crypto:require('node:crypto').webcrypto,TextEncoder,TextDecoder,btoa,atob,Blob,URL,navigator:{clipboard:{writeText:async t=>clipboard.push(t)}},confirm:()=>true,setTimeout:fn=>fn(),console};const ctx=vm.createContext(context);const base=path.resolve(__dirname,'../../site/progress');vm.runInContext(fs.readFileSync(path.join(base,'core.js'),'utf8'),ctx);window.OSOOrganizer=ctx.OSOOrganizer;let code=fs.readFileSync(path.join(base,'app.js'),'utf8');code=code.replace(/\}\)\(\);\s*$/,"window.TEST={state:()=>state,locked:()=>locked,dirty:()=>dirty,go,setProject:n=>{project=n;render();}};})();");vm.runInContext(code,ctx);const nodes=()=>descendants(body);return {ctx,ids,map,window,clipboard,localStorage,api:window.TEST,find:(label)=>nodes().find(x=>x.attrs['aria-label']===label),button:(name)=>nodes().find(x=>x.tagName==='BUTTON'&&x.textContent===name),text:()=>body.textContent,links:()=>nodes().filter(x=>x.tagName==='A')};}
+module.exports={setup};
