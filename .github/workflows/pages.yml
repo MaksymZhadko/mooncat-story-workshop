@@ -41,3 +41,42 @@ jobs:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
+      - name: Verify published routes and release
+        env:
+          SITE_URL: ${{ steps.deployment.outputs.page_url }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="${SITE_URL%/}/"
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          verified=false
+          for attempt in $(seq 1 12); do
+            if curl --fail --silent --show-error --connect-timeout 15 --max-time 30 \
+              "${base}release.json?release=${GITHUB_SHA}&attempt=${attempt}" -o "$tmp/release.json"; then
+              if python3 -c 'import json,os,sys; r=json.load(open(sys.argv[1])); sys.exit(0 if r.get("commit")==os.environ["GITHUB_SHA"] and r.get("release")=="organizer-2.0" else 1)' "$tmp/release.json"; then
+                verified=true
+                break
+              fi
+            fi
+            sleep 3
+          done
+          if [ "$verified" != true ]; then
+            echo 'Published release did not match this commit.'
+            exit 1
+          fi
+          echo "Published commit verified: ${GITHUB_SHA}"
+          routes=('' 'progress/' 'organize/' 'studio/' 'studio/sources.html' 'core.js' 'app.js' 'style.css' 'progress/core.js' 'progress/app.js' 'progress/style.css' 'release.json')
+          for route in "${routes[@]}"; do
+            curl --fail --silent --show-error --location --retry 4 --retry-all-errors --retry-delay 2 --connect-timeout 15 --max-time 30 \
+              "${base}${route}?release=${GITHUB_SHA}" -o "$tmp/response"
+            test -s "$tmp/response"
+            case "$route" in
+              '') grep -q '<title>Moon Cat Story Workshop</title>' "$tmp/response" ;;
+              'progress/') grep -q '<title>OSO Command Center</title>' "$tmp/response" ;;
+              'studio/') grep -q '<title>OSO Creator Workshop</title>' "$tmp/response" ;;
+              'studio/sources.html') grep -q '<title>OSO Help &amp; Sources</title>' "$tmp/response" ;;
+            esac
+            echo "PASS public route: /${route}"
+          done
+          echo 'All 12 public routes and the deployed release identifier passed.'
