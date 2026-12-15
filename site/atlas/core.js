@@ -1,0 +1,123 @@
+/* ATLAS 7 browser core 3.0. No network, model, random adjudication or hidden state. */
+(function(root){
+'use strict';
+const VERSION=3;
+const ID=/^(CMP|BRN|SCN|EVT|MSG|MEM|SAV|BLD)\d{6,}$/;
+function fail(message){throw new Error(message);}
+function finite(value,label,min=0,max=1e12){if(typeof value!=='number'||!Number.isFinite(value)||value<min||value>max)fail(label+' is invalid');return value;}
+function text(value,label,max=20000){if(typeof value!=='string'||value.length>max)fail(label+' is invalid');return value;}
+function ident(prefix){const bytes=new Uint32Array(2);root.crypto.getRandomValues(bytes);return prefix+Array.from(bytes,n=>String(n).padStart(10,'0')).join('');}
+function blank(){return {schema:'atlas-studio',version:VERSION,revision:0,selected:null,campaigns:[]};}
+function createCampaign(input){
+ const title=text(input.title,'Title',120).trim();if(!title)fail('A story title is required');
+ const age=input.age===null?null:finite(input.age,'Current age',0,1000000);
+ return {id:ident('CMP'),title,genre:text(input.genre||'Fantasy','Genre',80),character:{name:text(input.name||'','Character name',100),age},world:text(input.world||'','World setup'),source:'Player-authored new setup. No recovered history.',activeBranch:null,boundaries:{mature:false,romance:false,oppression:false},branches:[]};
+}
+function createBranch(label,parent){
+ const b={id:ident('BRN'),label:text(label||'Main timeline','Branch label',100),parent:parent?parent.id:null,revision:0,scene:ident('SCN'),pools:{qi:null,mana:null},messages:[],memories:[],events:[],usedBuilds:[],notes:'',created:new Date().toISOString()};
+ if(parent){for(const k of ['pools','messages','memories','events','usedBuilds','notes'])b[k]=structuredClone(parent[k]);b.sourceRevision=parent.revision;}
+ return b;
+}
+function validateState(s){
+ if(!s||s.schema!=='atlas-studio'||s.version!==VERSION||!Array.isArray(s.campaigns)||s.campaigns.length>100)fail('Unsupported backup. Import an ATLAS Studio v3 backup; older saves need reconciliation.');
+ finite(s.revision,'Storage revision',0,1e9);
+ if(!Number.isInteger(s.revision))fail('Storage revision must be an integer');
+ const campaignIds=new Set();
+ for(const c of s.campaigns){
+  if(!c||!/^CMP\d{6,}$/.test(c.id)||campaignIds.has(c.id))fail('Invalid or duplicate campaign ID');campaignIds.add(c.id);
+  text(c.title,'Story title',120);text(c.genre,'Genre',80);text(c.world,'World setup');text(c.source,'Source',2000);text(c.character?.name,'Character name',100);if(c.character.age!==null)finite(c.character.age,'Age',0,1e6);
+  if(!c.boundaries||['mature','romance','oppression'].some(k=>typeof c.boundaries[k]!=='boolean'))fail('Invalid boundaries');
+  if(!Array.isArray(c.branches)||!c.branches.length||c.branches.length>100)fail('Invalid branches');
+  const ids=new Set();
+  for(const b of c.branches){
+   if(!/^BRN\d{6,}$/.test(b.id)||ids.has(b.id))fail('Invalid or duplicate branch ID');ids.add(b.id);text(b.label,'Branch label',100);text(b.notes,'User notes');finite(b.revision,'Branch revision',0,1e9);if(!Number.isInteger(b.revision))fail('Branch revision must be an integer');
+   if(!/^SCN\d{6,}$/.test(b.scene))fail('Invalid scene ID');
+   for(const k of ['qi','mana'])if(b.pools?.[k]!==null)finite(b.pools?.[k],k+' pool');
+   if(!Array.isArray(b.usedBuilds)||b.usedBuilds.some(x=>typeof x!=='string'||!/^BLD\d{6,}$/.test(x))||new Set(b.usedBuilds).size!==b.usedBuilds.length)fail('Invalid build ledger');
+   const scoped=new Set();
+   for(const key of ['messages','memories','events']){
+    if(!Array.isArray(b[key])||b[key].length>10000)fail('Invalid '+key);
+    for(const r of b[key]){
+     if(!r||typeof r!=='object'||!ID.test(r.id)||scoped.has(r.id))fail('Invalid or duplicate record ID');scoped.add(r.id);
+     text(r.text,'Record text');text(r.source||'','Record source',10000);
+     if(!['attempt','proposed','confirmed','unknown','disputed','note'].includes(r.status))fail('Invalid record status');
+     if(key==='messages'&&!['player','gm','ooc'].includes(r.role))fail('Invalid message role');
+     if(key==='memories'&&!['Long-term','Recent','Relationships','Goals'].includes(r.kind))fail('Invalid memory category');
+    }
+   }
+  }
+  if(!ids.has(c.activeBranch))fail('Active branch not found');
+ }
+ if(s.selected!==null&&!campaignIds.has(s.selected))fail('Selected campaign not found');
+ return s;
+}
+function parseBackup(raw){
+ if(typeof raw!=='string'||raw.length>12e6)fail('Backup is too large');
+ const s=JSON.parse(raw,(key,value)=>{if(['__proto__','constructor','prototype'].includes(key))fail('Unsafe JSON key');return value;});
+ return validateState(s);
+}
+function construction(x){
+ const qi=finite(x.qi,'Qi allocation'),mana=finite(x.mana,'Mana allocation'),capacity=finite(x.capacity,'Vessel capacity',0.000001);
+ const input=qi+mana;if(input<=0)fail('Allocate some Qi or Mana');if(input>capacity+1e-9)fail('Vessel capacity exceeded');
+ for(const k of ['vessel','element','form','destination','method','mode'])if(!text(x[k],k,100).trim())fail(k+' is required');
+ if(!['Cast','Aura'].includes(x.mode))fail('Unknown manifestation mode');
+ let efficiency=1;
+ for(const k of ['control','formEfficiency','elementEfficiency','methodEfficiency','mixEfficiency','destinationEfficiency']){
+  const factor=finite(x[k],k,0,1);efficiency*=k==='elementEfficiency'&&x.element==='None'?1:k==='mixEfficiency'&&(!qi||!mana)?1:factor;
+ }
+ const delivered=input*efficiency;
+ const turns=finite(x.turns,'Duration',0,1e6),rate=finite(x.upkeep,'Upkeep',0,1e9);
+ const upkeep=x.mode==='Aura'?turns*rate:0;
+ if(upkeep>delivered+1e-9)fail('Delivered EU cannot cover aura upkeep');
+ return {input,delivered,loss:input-delivered,upkeep,effect:Math.max(0,delivered-upkeep),efficiency};
+}
+function budget(queue,pools,used=[]){
+ if(!Array.isArray(queue)||queue.length===0||queue.length>100)fail('Add 1 to 100 constructions');
+ finite(pools.qi,'Available Qi');finite(pools.mana,'Available Mana');
+ const seen=new Set(),vessels=new Map();let qi=0,mana=0,delivered=0,loss=0,upkeep=0,effect=0;
+ for(const x of queue){
+  if(!/^BLD\d{6,}$/.test(x.id)||seen.has(x.id)||used.includes(x.id))fail('Duplicate or already committed construction');seen.add(x.id);
+  const r=construction(x);qi+=x.qi;mana+=x.mana;delivered+=r.delivered;loss+=r.loss;upkeep+=r.upkeep;effect+=r.effect;
+  const old=vessels.get(x.vessel)||{load:0,capacity:x.capacity};if(old.capacity!==x.capacity)fail('Use one capacity for each vessel ID');old.load+=r.input;vessels.set(x.vessel,old);
+ }
+ for(const [name,v] of vessels)if(v.load>v.capacity+1e-9)fail('Shared vessel '+name+' is overloaded');
+ if(qi>pools.qi+1e-9||mana>pools.mana+1e-9)fail('Shared Qi or Mana budget exceeded');
+ return {qi,mana,delivered,loss,upkeep,effect,remaining:{qi:Math.max(0,pools.qi-qi),mana:Math.max(0,pools.mana-mana)}};
+}
+function commitBudget(branch,queue,expectedRevision){
+ if(branch.revision!==expectedRevision)fail('Branch revision changed. Review before committing');
+ if(branch.pools.qi===null||branch.pools.mana===null)fail('Current pools are unknown. Record verified balances first');
+ const r=budget(queue,branch.pools,branch.usedBuilds);
+ branch.pools=r.remaining;branch.usedBuilds.push(...queue.map(x=>x.id));branch.revision++;
+ branch.events.push({id:ident('EVT'),text:`Energy costs committed: Qi ${r.qi} EU; Mana ${r.mana} EU. Effect budget ${r.effect} EU is a proposal, not a resolved outcome.`,source:queue.map(x=>x.id).join(', '),status:'confirmed',at:new Date().toISOString(),allocations:structuredClone(queue)});
+ return r;
+}
+function adultEligibility(x){
+ const reasons=[];
+ if(!x.enabled)reasons.push('Non-graphic romance is not enabled');
+ for(const who of ['self','partner']){
+  const p=x[who]||{};
+  if(typeof p.age!=='number'||!Number.isFinite(p.age)||p.age<21)reasons.push(who+': current age must be known and 21+');
+  if(p.adultPresenting!==true)reasons.push(who+': adult presentation not established');
+  if(p.consent!==true||p.capable!==true||p.canStop!==true||p.free!==true)reasons.push(who+': free, ongoing, capable and revocable consent required');
+ }
+ return {eligible:reasons.length===0,reasons};
+}
+function trigger(x){
+ const evidence=finite(x.evidence,'Evidence'),threshold=finite(x.threshold,'Threshold',0.000001);
+ const source=typeof x.source==='string'&&x.source.trim().length>0;
+ return {progress:Math.min(1,evidence/threshold),candidate:evidence>=threshold&&x.prerequisites===true&&source,approved:evidence>=threshold&&x.prerequisites===true&&source&&x.approved===true};
+}
+function xp(x){return finite(x.base,'Base XP')*finite(x.difficulty,'Difficulty',0,100)*finite(x.contribution,'Contribution',0,1);}
+function rules(raw){
+ if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).length>100)fail('Invalid rules matrix');
+ let count=0;
+ for(const [name,rows] of Object.entries(raw)){
+  text(name,'Sheet name',80);if(!Array.isArray(rows)||rows.length>10000)fail('Invalid sheet');
+  for(const row of rows){if(!Array.isArray(row)||row.length>150)fail('Invalid row');for(const cell of row){if(++count>150000||!cell||typeof cell!=='object')fail('Invalid cell');if(!['string','number','boolean'].includes(typeof cell.v)&&cell.v!==null)fail('Invalid cell value');if(typeof cell.v==='number')finite(cell.v,'Cell value',-1e100,1e100);if(typeof cell.v==='string'&&cell.v.length>20000)fail('Cell is too long');text(cell.f||'','Formula',20000);}}
+ }
+ return raw;
+}
+const api={VERSION,ID,blank,ident,createCampaign,createBranch,validateState,parseBackup,construction,budget,commitBudget,adultEligibility,trigger,xp,rules};
+if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.AtlasCore=api;
+})(typeof globalThis!=='undefined'?globalThis:this);
