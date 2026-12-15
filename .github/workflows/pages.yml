@@ -66,7 +66,7 @@ jobs:
             exit 1
           fi
           echo "Published commit verified: ${GITHUB_SHA}"
-          routes=('' 'progress/' 'organize/' 'studio/' 'studio/sources.html' 'core.js' 'app.js' 'style.css' 'progress/core.js' 'progress/app.js' 'progress/style.css' 'release.json')
+          routes=('' 'progress/' 'organize/' 'studio/' 'studio/sources.html' 'core.js' 'app.js' 'style.css' 'progress/core.js' 'progress/app.js' 'progress/style.css' 'release.json' 'atlas/' 'atlas/core.js' 'atlas/app.js' 'atlas/views.js' 'atlas/events.js' 'atlas/style.css')
           for route in "${routes[@]}"; do
             curl --fail --silent --show-error --location --retry 4 --retry-all-errors --retry-delay 2 --connect-timeout 15 --max-time 30 \
               "${base}${route}?release=${GITHUB_SHA}" -o "$tmp/response"
@@ -76,7 +76,13 @@ jobs:
               'progress/') grep -q '<title>OSO Command Center</title>' "$tmp/response" ;;
               'studio/') grep -q '<title>OSO Creator Workshop</title>' "$tmp/response" ;;
               'studio/sources.html') grep -q '<title>OSO Help &amp; Sources</title>' "$tmp/response" ;;
+              'atlas/') grep -q '<title>ATLAS 7 | Story Studio</title>' "$tmp/response" ;;
+              'atlas/core.js') grep -q 'function construction(x)' "$tmp/response" ;;
+              'atlas/app.js') grep -q 'atlas.studio.v3' "$tmp/response" ;;
+              'atlas/views.js') grep -q 'function energy()' "$tmp/response" ;;
+              'atlas/events.js') grep -q 'window.AtlasApp=' "$tmp/response" ;;
+              'atlas/style.css') grep -q 'prefers-reduced-motion' "$tmp/response" ;;
             esac
             echo "PASS public route: /${route}"
           done
-          echo 'All 12 public routes and the deployed release identifier passed.'
+          echo 'All 18 public routes and the deployed release identifier passed.'
