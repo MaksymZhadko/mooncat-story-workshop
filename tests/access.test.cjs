@@ -28,7 +28,7 @@ test('GitHub registration, authenticated session, request, owner approval, expir
  const call=(p,c='',options={})=>worker.fetch(new Request(origin+p,{...options,headers:{cookie:c,...options.headers}}),env);
  const cookies=r=>r.headers.getSetCookie().map(c=>c.split(';')[0]).join('; ');
  const forms=async c=>(await(await call('/',c)).text()).match(/name="proof" value="([^"]+)"/)?.[1];
- const submit=async(c,p,id=0,from=origin)=>call(p,c,{method:'POST',headers:{Origin:from,'Content-Length':'95'},body:new URLSearchParams({proof:await forms(c),member:String(id)})});
+ const submit=async(c,p,id=0,from=origin)=>call(p,c,{method:'POST',headers:{Origin:from},body:new URLSearchParams({proof:await forms(c),member:String(id)})});
  const sign=async id=>{
   actor=id;
   const r=await call('/login'),u=new URL(r.headers.get('location'));
@@ -52,6 +52,10 @@ test('GitHub registration, authenticated session, request, owner approval, expir
   const user=await sign(71),owner=await sign(112210705);
   assert.equal((await call('/play',user)).status,403);
   assert.equal((await submit(user,'/request',71,'https://example.org')).status,403);
+  assert.equal((await call('/',user)).headers.get('Referrer-Policy'),'same-origin');
+  assert.equal((await submit(user,'/request',71,'null')).status,403);
+  assert.equal((await call('/request',user,{method:'POST',headers:{Origin:origin},body:new URLSearchParams({proof:'x'.repeat(3000)})})).status,403);
+  assert.equal((await call('/request',user,{method:'POST',headers:{Origin:origin},body:new URLSearchParams({proof:'wrong'})})).status,403);
   assert.equal((await submit(user,'/request')).status,303);
   assert.equal((await submit(user,'/approve',71)).status,403);
   assert.equal((await call('/matrix.json',user)).status,403);

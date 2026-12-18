@@ -19,7 +19,7 @@ async function unseal(env,scope,value){
 const cookie=(name,v,age)=>'__Host-atlas-'+name+'='+v+'; Max-Age='+age+'; Path=/; Secure; HttpOnly; SameSite=Lax';
 const read=(req,key)=>(req.headers.get('Cookie')||'').split(/; */).find(c=>c.startsWith('__Host-atlas-'+key+'='))?.split('=')[1]||'';
 const safe=s=>String(s).replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
-const security=(nonce='')=>({'Cache-Control':'private, no-store','Content-Type':'text/html; charset=utf-8','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer','Permissions-Policy':'camera=(),microphone=(),geolocation=()','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; script-src "+(nonce?"'nonce-"+nonce+"'":"'none'")+"; base-uri 'none'; frame-ancestors 'none'; form-action 'self' https://github.com; connect-src 'self'"});
+const security=(nonce='')=>({'Cache-Control':'private, no-store','Content-Type':'text/html; charset=utf-8','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'same-origin','Permissions-Policy':'camera=(),microphone=(),geolocation=()','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; script-src "+(nonce?"'nonce-"+nonce+"'":"'none'")+"; base-uri 'none'; frame-ancestors 'none'; form-action 'self' https://github.com; connect-src 'self'"});
 function redirect(location,cookies=[]){
  const h=new Headers(security());h.set('Location',location);for(const c of cookies)h.append('Set-Cookie',c);
  return new Response(null,{status:303,headers:h});
@@ -31,11 +31,13 @@ function page(title,body,status=200,flow=null){
 }
 const stop=(msg,code=403)=>page('Access unavailable','<p>'+safe(msg)+'</p>',code);
 async function gh(url,body,token){
- const headers={Accept:'application/json','User-Agent':'ATLAS-Crossroads'};
+ const rest=url.startsWith('https://api.github.com/');
+ const headers={Accept:rest?'application/vnd.github+json':'application/json','User-Agent':'ATLAS-Crossroads'};
+ if(rest)headers['X-GitHub-Api-Version']='2026-03-10';
  if(body)headers['Content-Type']='application/json';
  if(token)headers.Authorization='Bearer '+token;
- const res=await fetch(url,{method:body?'POST':'GET',headers,body:body?JSON.stringify(body):undefined,redirect:'error',signal:AbortSignal.timeout(12000)});
- if(!res.ok)throw Error('Identity service unavailable');
+ const res=await fetch(url,{method:body||url.includes('/app-manifests/')?'POST':'GET',headers,body:body?JSON.stringify(body):undefined,redirect:'manual'});
+ if(!res.ok)throw new Error('GitHub '+res.status);
  return res.json();
 }
 const app=env=>env.DB.prepare('SELECT client,secret FROM app WHERE slot=1').first();
@@ -54,10 +56,13 @@ async function setup(req,env,url){
   return page('Register the GitHub sign-in','<p>One-time setup for MaksymZhadko. GitHub will create an identity app without repository access. No installation or token entry is required.</p><form method="post" action="https://github.com/settings/apps/new?state='+state+'"><input type="hidden" name="manifest" value="'+safe(JSON.stringify(manifest))+'"><button>Register on GitHub</button></form>',200,flow);
  }
  if(!await proof(req,env,url,'register'))return stop('Setup expired. Start again from /setup.');
- const x=await gh('https://api.github.com/app-manifests/'+url.searchParams.get('code')+'/conversions',{});
+ let x;
+ try{x=await gh('https://api.github.com/app-manifests/'+url.searchParams.get('code')+'/conversions')}
+ catch(e){return stop(/^GitHub \d{3}$/.test(e.message)?'Registration failed at '+e.message+'.':'GitHub registration service unreachable.',502)}
  if(x.owner?.id!==OWNER||!x.client_id||!x.client_secret||(x.external_url&&new URL(x.external_url).origin!==BASE))return stop('Only the project owner can complete registration.');
- const encrypted=await seal(env,'github:'+x.client_id,x.client_secret);
- await env.DB.prepare('INSERT OR IGNORE INTO app(slot,client,secret) VALUES(1,?,?)').bind(x.client_id,encrypted).run();
+ let encrypted;
+ try{encrypted=await seal(env,'github:'+x.client_id,x.client_secret)}catch{return stop('Registration storage could not be secured.',502)}
+ try{await env.DB.prepare('INSERT OR IGNORE INTO app(slot,client,secret) VALUES(1,?,?)').bind(x.client_id,encrypted).run()}catch{return stop('Registration storage unavailable.',502)}
  return redirect('/?registered=1',[cookie('flow','',0)]);
 }
 async function oauth(req,env,url,a){
@@ -98,8 +103,16 @@ async function route(req,env){
  const admin=who.id===OWNER,csrf=await hash('form:'+t);
  const form=(to,text,id='')=>'<form method="post" action="/'+to+'"><input type="hidden" name="proof" value="'+csrf+'"><input type="hidden" name="member" value="'+id+'"><button>'+text+'</button></form>';
  if(req.method==='POST'){
-  if(req.headers.get('Origin')!==BASE||!req.headers.get('content-type')?.startsWith('application/x-www-form-urlencoded')||Number(req.headers.get('Content-Length')??99999)>2048)return stop('Unexpected submission.');
-  const d=await req.formData();
+  if(req.headers.get('Origin')!==BASE)return stop('Only same-origin forms are accepted. Return to Account and retry.');
+  if(req.headers.get('content-type')?.split(';')[0].trim()!=='application/x-www-form-urlencoded')return stop('Use the form on your account page.');
+  if(!req.body||Number(req.headers.get('Content-Length'))>2048)return stop('Unexpected form size.');
+  let body='',length=0;
+  for await(const part of req.body){
+   length+=part.byteLength;
+   if(length>2048)return stop('Unexpected form size.');
+   body+=str(part);
+  }
+  const d=new URLSearchParams(body);
   if(d.get('proof')!==csrf)return stop('Reload your account page before submitting.');
   if(p==='/logout'){
    await env.DB.prepare('DELETE FROM sessions WHERE digest=?').bind(digest).run();
