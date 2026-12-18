@@ -140,6 +140,7 @@ function redraw(scroll=false){
  render();$('lx-list').scrollTop=before;
  if(scroll){$('lx-page').focus({preventScroll:true});$('lx-page').scrollIntoView({block:'start'})}
 }
+window.openAtlasBook=k=>{if(ids.includes(k)){category='All';find='';go('lab');selectStory(k)}};
 function selectStory(k){if(!ids.includes(k))return;current=k;showGM=false;tab='Play';redraw(true)}
 document.addEventListener('click',ev=>{
  const el=ev.target.closest('[data-lab]');if(!el||route!=='lab')return;

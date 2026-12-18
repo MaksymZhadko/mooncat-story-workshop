@@ -1,0 +1,59 @@
+'use strict';
+const A=require('../site/atlas/casting.js'), C=require('../site/atlas/core.js'),E=require('../site/atlas/engine.js'),H=require('../site/atlas/crossroads.js'),assert=require('node:assert/strict');
+const fs=require('node:fs'),X=require('../site/atlas/formulas.js');
+const load=file=>JSON.parse(fs.readFileSync(file,'utf8'));
+const data=C.rules(load(process.argv[2])),library=load(process.argv[3]),before=JSON.stringify(data);
+assert.equal(Object.keys(data).length,65);assert.equal(library.stories.length,18);
+const book=X.book(data);
+let formulas=0;
+for(const [sheet,rows] of Object.entries(data))rows.forEach((row,i)=>row.forEach((cell,j)=>{
+ if(!cell.f)return;
+ formulas++;
+ const v=book.get(sheet,i,j);
+ assert.ok(v===cell.v||cell.v!==''&&cell.v!=null&&Number.isFinite(v)&&Math.abs(v-Number(cell.v))<1e-8,sheet+' row '+(i+1)+', column '+(j+1));
+}));
+assert.equal(formulas,1391);
+let actions=0,proposals=0,spends=0;
+function turn(c,b,id=9){
+ const a=A.resolve(c,b,id,data),preview=A.resolve(c,b,id);
+ assert.deepEqual(a.pools,preview.pools);assert.equal(a.text,preview.text);assert.equal(a.xp,preview.xp);
+ assert.deepEqual(a.game,preview.game);assert.ok(a.cast.trace.length>=9);
+ A.record(c,b,a);b.revision++;actions++;if(a.candidate)proposals++;if(a.cast.cost)spends++;
+ C.parseBackup(JSON.stringify({...C.blank(),campaigns:[c],selected:c.id}));
+}
+for(const s of library.stories){
+ const c=H.campaign(s,H.blank(s)),b=c.branches[0];
+ for(let k=0;k<3;k++){
+  if(k)b.game=E.resolve(b.game,{type:'wait',minutes:5}).game;
+  b.game.hp=b.game.maxHp-4;
+  if(['Strike','Fury'].includes(b.game.skills[0].effect))b.game=E.resolve(b.game,{type:'encounter',name:'Opponent',hp:1,attack:1}).game;
+  if(!A.preview(b,9).readyNow){
+   // A depleted demo pool must block the cast. Refill just the test fixture.
+   assert.ok(k>0);const before=JSON.stringify(b);assert.throws(()=>A.resolve(c,b,9,data),/budget exceeded/);
+   assert.equal(before,JSON.stringify(b));b.pools={qi:s.hero.qi,mana:s.hero.mana};
+  }
+  turn(c,b);
+ }
+}
+assert.equal(proposals,18);
+for(const key of [...C.resources,'build']){
+ const s=library.stories[0],c=H.campaign(s,H.blank(s)),b=c.branches[0];b.pools=Object.fromEntries(C.resources.map(k=>[k,100]));
+ const r=C.skillRule('Ward','mana','approved');
+ r.resource=key;
+ if(key==='build'){
+   r.review={actor:true,world:true,mix:true,prereq:true,verified:true};
+   r.build={qi:30,mana:20,aux:0,auxSource:'None',vessel:'Body',capacity:100,element:'None',form:'Sphere',method:'Circulation',mode:'Aura',destination:'Self',control:.8,formEfficiency:.9,methodEfficiency:.95,destinationEfficiency:.9,elementEfficiency:1,mixEfficiency:.9,upkeep:2,turns:3,effects:[{kind:'Aura',eu:4},{kind:'Combat',eu:10}]};
+ }
+ b.game.skills[0].rule=r;turn(c,b);
+ if(key==='build'){
+  assert.ok(Math.abs(b.events.at(-1).cast.effect-21.702)<1e-8);
+  assert.equal(b.pools.qi,70);assert.equal(b.pools.mana,80);
+ }
+}
+assert.equal(before,JSON.stringify(data));
+const powers=new Set(data['Power Ontology'].slice(3).map(r=>r[0].v)),refs=data['World Index'].slice(3),all=refs.flatMap(r=>String(r[4].v).match(/P\d{4}/g)||[]);
+assert.equal(refs.length,200);assert.equal(powers.size,253);assert.equal(all.length,578);
+assert.equal(new Set(all).size,253);assert.ok(all.every(k=>powers.has(k)));
+assert.equal(data['Genre Profiles'].length-3,12);
+assert.equal(new Set(refs.map(r=>r[2].v)).size,20);
+console.log({formulas,actions,proposals,spends,books:refs.length,genres:new Set(refs.map(r=>r[2].v)).size,linked:all.length,unique:new Set(all).size,concepts:powers.size,invalid:all.filter(k=>!powers.has(k))});

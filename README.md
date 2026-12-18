@@ -1,18 +1,20 @@
 # Moon Cat Story Workshop
 
-[Studio 3.5 guide](docs/ATLAS_3_5.md) · [Energy laboratory](https://atlas-crossroads.diperegames.workers.dev/play#energy) · [Skills, talents & triggers](https://atlas-crossroads.diperegames.workers.dev/play#progression) · [Rules matrix](https://atlas-crossroads.diperegames.workers.dev/play#rules)
+[Studio 3.6 guide](docs/ATLAS_3_6.md) · [Energy laboratory](https://atlas-crossroads.diperegames.workers.dev/play#energy) · [Skills, talents & triggers](https://atlas-crossroads.diperegames.workers.dev/play#progression) · [Rules matrix](https://atlas-crossroads.diperegames.workers.dev/play#rules)
 
-[My campaigns · ATLAS 3.5](https://atlas-crossroads.diperegames.workers.dev/play#library) · [Cloud save guide](docs/ATLAS_3_4.md)
+[My campaigns · ATLAS 3.6](https://atlas-crossroads.diperegames.workers.dev/play#library) · [Cloud save guide](docs/ATLAS_3_4.md)
 
 [Play Crossroads](https://maksymzhadko.github.io/mooncat-story-workshop/atlas/#lab) · [Member accounts](https://atlas-crossroads.diperegames.workers.dev/) · [Release notes and instructions](docs/ATLAS_3_3.md)
 
-[Open public ATLAS Studio 3.5](https://maksymzhadko.github.io/mooncat-story-workshop/atlas/) · [GM, campaign and reconciliation guide](docs/ATLAS_3_2.md)
+[Open public ATLAS Studio 3.6](https://maksymzhadko.github.io/mooncat-story-workshop/atlas/) · [GM, campaign and reconciliation guide](docs/ATLAS_3_2.md)
 
 [Open the live workshop](https://maksymzhadko.github.io/mooncat-story-workshop/)
 
 A local-first workshop for continuity, campaign memories, resources, narrative testing and release preparation. The public site includes fictional playtests. Personal workspaces start empty. Private play history is imported on your device.
 
 ## Start now
+
+Open **Rules matrix → Live GM** for a skill preview or **Campaign data** for the current ledger. Use **Edit skill** to set a cost. In the Story room, type `/cast` followed by the skill name to execute it. See the [GM rules](docs/ATLAS_3_6.md) for cooldowns, XP, trigger evidence and defaults.
 
 For cross-device play, open **My campaigns** on your original browser, sign in with GitHub and wait for **Synced**. Use that same approved account on each device. Public and offline Studio campaigns can be exported and imported once in the member edition.
 

@@ -5,6 +5,8 @@ const VERSION=3;
 const auxiliary=['Divine','Spirit','Ambient','Demonic','Psychic','Bloodline','Arcane'];
 const resources=['qi','mana',...auxiliary.map(s=>s.toLowerCase())];
 const disciplines=['Martial','Spirit','Talisman','Array','Necromancy','Aura','Combat','Healing','Divine','Other'];
+const triggerTypes=['Talent','Passive skill','Active skill','Activity skill','Trait','Bloodline','Title','Class evolution','Resistance','Enlightenment','Bond evolution','Quest','Technique discovery','Craft unlock','Realm breakthrough'];
+const skillDefaults={Strike:[6,3,5],Ward:[5,3,4],Fury:[8,4,6],Remedy:[7,3,5]};
 const Engine=typeof module!=='undefined'&&module.exports?require('./engine.js'):root.AtlasEngine;
 const ID=/^(CMP|BRN|SCN|EVT|MSG|MEM|SAV|BLD)\d{6,}$/;
 function fail(message){throw new Error(message);}
@@ -29,6 +31,7 @@ function validateState(s){
  const campaignIds=new Set();
  for(const c of s.campaigns){
   if(!c||!/^CMP\d{6,}$/.test(c.id)||campaignIds.has(c.id))fail('Invalid or duplicate campaign ID');campaignIds.add(c.id);
+  if(c.reference!==undefined)text(c.reference,'Book reference',100);
   text(c.title,'Story title',120);text(c.genre,'Genre',80);text(c.world,'World setup');text(c.source,'Source',2000);text(c.character?.name,'Character name',100);if(c.character.age!==null)finite(c.character.age,'Age',0,1e6);
   if(!c.boundaries||['mature','romance','oppression'].some(k=>typeof c.boundaries[k]!=='boolean'))fail('Invalid boundaries');
   if(!Array.isArray(c.branches)||!c.branches.length||c.branches.length>100)fail('Invalid branches');
@@ -41,7 +44,10 @@ function validateState(s){
     if(b.pools?.[k]!==null)finite(b.pools?.[k],k+' pool');
    }
    if(!Array.isArray(b.usedBuilds)||b.usedBuilds.some(x=>typeof x!=='string'||!/^BLD\d{6,}$/.test(x))||new Set(b.usedBuilds).size!==b.usedBuilds.length)fail('Invalid build ledger');
-   if(b.game!==undefined)Engine.validate(b.game);
+   if(b.game!==undefined){
+    Engine.validate(b.game);
+    for(const skill of b.game.skills)if(skill.rule!==undefined)validateSkillRule(skill.rule);
+   }
    const scoped=new Set(),priorMemories=new Set();
    for(const key of ['messages','memories','events']){
     if(!Array.isArray(b[key])||b[key].length>10000)fail('Invalid '+key);
@@ -50,6 +56,7 @@ function validateState(s){
      text(r.text,'Record text');text(r.source||'','Record source',10000);
      if(!['attempt','proposed','confirmed','unknown','disputed','note'].includes(r.status))fail('Invalid record status');
      if(key==='messages'&&!['player','gm','ooc'].includes(r.role))fail('Invalid message role');
+     if(key==='events'&&r.cast!==undefined)validateCast(r);
      if(key==='memories'){
       if(r.replaces!==undefined&&(!priorMemories.has(r.replaces)||r.status!=='confirmed'||!r.source?.trim()))fail('Invalid correction reference');
       priorMemories.add(r.id);
@@ -158,6 +165,53 @@ function rules(raw){
  }
  return raw;
 }
-const api={VERSION,ID,auxiliary,resources,disciplines,blank,ident,createCampaign,createBranch,validateState,parseBackup,construction,budget,commitBudget,adultEligibility,trigger,xp,rules};
+function validateCast(event){
+ const v=event.cast;
+ if(!v||v.version!==1||!Number.isSafeInteger(v.skill)||v.skill<1||v.track!=='skill-'+v.skill||
+  event.engine?.type!=='cast'||event.status!=='confirmed'||event.award?.track!==v.track||event.award.event!==event.id||
+  event.award.amount!==v.xp||v.victory+v.xp!==event.engine.xp||!triggerTypes.includes(v.kind)||typeof v.candidate!=='boolean')fail('Invalid skill event');
+ text(v.name,'Skill name',100);
+ for(const k of ['minute','ready','cooldown','rank','threshold','count','xp','victory','stamina'])if(!Number.isSafeInteger(v[k])||v[k]<0)fail('Invalid turn value');
+ for(const k of ['cost','delivered','upkeep','effect','total','mastery','novelty'])finite(v[k],k,0,3e12);
+ if(v.cooldown<1||v.ready!==v.minute+v.cooldown||v.stamina!==8||v.novelty>1||v.mastery>1||v.xp>100000||v.victory>100)fail('Invalid cast calculation');
+ if(!Array.isArray(v.trace)||v.trace.length>60||v.trace.some(t=>!t||typeof t.sheet!=='string'||typeof t.cell!=='string'||!['string','number'].includes(typeof t.value)))fail('Invalid calculation history');
+ if(!Array.isArray(event.allocations)||event.allocations.length!==Number(v.cost>0)||!v.before||!v.after||!v.demand)fail('Invalid cast ledger');
+ const spend=Object.keys(v.demand);
+ if(spend.length!==Object.keys(v.before).length||spend.length!==Object.keys(v.after).length)fail('Missing balances');
+ let cost=0;
+ for(const k of spend){
+  if(!resources.includes(k))fail('Unknown resource');
+  const old=finite(v.before[k],k),next=finite(v.after[k],k),n=finite(v.demand[k],k);
+  if(Math.abs(Math.max(0,old-n)-next)>1e-9||n>old+1e-9)fail('Invalid EU charge');
+  cost+=n;
+ }
+ if(Math.abs(cost-v.cost)>1e-9*Math.max(cost,1))fail('Incorrect EU total');
+ if(v.cost>0)construction(event.allocations[0]);
+}
+// Versioned per-skill overrides are optional on earlier Studio saves.
+function skillRule(effect,resource,source){
+ const [base,cooldown,xp]=skillDefaults[effect]||[];
+ return validateSkillRule({version:1,resource,eu:base,perRank:1,cooldown,base:xp,difficulty:1,contribution:1,
+  novelty:1,decay:.1,required:100,triggerKind:'Technique discovery',threshold:3,source});
+}
+function validateSkillRule(r){
+ if(!r||r.version!==1||!['stamina','build',...resources].includes(r.resource)||!triggerTypes.includes(r.triggerKind))fail('Invalid skill rules');
+ if(!text(r.source,'Skill approval',500).trim())fail('Supply a skill approval or source');
+ for(const [k,min,max] of [['eu',.000001,1e9],['perRank',0,1e8],['cooldown',1,525600],['base',0,100000],['difficulty',0,100],['threshold',1,10000],['required',1,1e9],['contribution',0,1],['novelty',0,1],['decay',0,1]])finite(r[k],k,min,max);
+ for(const k of ['cooldown','threshold','required'])if(!Number.isSafeInteger(r[k]))fail('Use whole numbers for '+k);
+ if(r.base*r.difficulty*r.contribution*r.novelty>100000)fail('The first award exceeds 100,000 XP');
+ if(r.resource==='build'){
+  const x=r.build,review=r.review;
+  if(!x||typeof x!=='object'||!Number.isFinite(x.aux)||!review||['world','actor','prereq','verified'].some(k=>review[k]!==true))fail('Confirm access and technique evidence');
+  const v=construction(x);
+  if(v.mixed&&review.mix!==true)fail('Confirm mixing permission');
+  if(x.mode==='Aura'&&!(x.upkeep>0&&Number.isInteger(x.turns)&&x.turns>0))fail('Check aura upkeep and duration');
+  if(x.mode==='Cast'&&(x.upkeep!==0||x.turns!==0))fail('Cast cannot have aura upkeep');
+  if(v.effect<=0)fail('No effect budget remains after losses and upkeep');
+  if(x.aux===0&&!['None',...auxiliary].includes(x.auxSource))fail('Invalid auxiliary source');
+ }else if(r.build!==undefined||r.review!==undefined)fail('Only a linked skill may contain a build');
+ return r;
+}
+const api={triggerTypes,skillDefaults,skillRule,validateSkillRule,VERSION,ID,auxiliary,resources,disciplines,blank,ident,createCampaign,createBranch,validateState,parseBackup,construction,budget,commitBudget,adultEligibility,trigger,xp,rules};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.AtlasCore=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

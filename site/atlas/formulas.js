@@ -88,7 +88,7 @@ function group(fn,values){
 // The legacy JSON serializes every cached cell, including numbers, as text.
 function input(v){
  if(v==null||v==='')return null;
- if(typeof v==='string'&&/^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[Ee][+-]?\d+)?$/.test(v)&&Number.isFinite(Number(v)))return Number(v);
+ if(typeof v==='string'&&/^-?(?:(?:0|[1-9]\d*)(?:\.\d*)?|\.\d+)(?:[Ee][+-]?\d+)?$/.test(v)&&Number.isFinite(Number(v)))return Number(v);
  return v;
 }
 function book(data){

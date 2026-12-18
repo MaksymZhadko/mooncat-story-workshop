@@ -58,24 +58,26 @@ function skillBook(){
  if(!g)return card('Skill book',`${hint(readyText())}${sessionLink()}<div class="t-row"><button data-section="practice">Try the practice calculator</button><button data-section="triggers">Check evidence</button></div>`);
  const anchor=actions.guard(),stop=!!g.foe||!g.hp;
  const tap=(type,id,text,disabled)=>`<form data-turn="${type}" data-anchor="${anchor}"><select name="skill" aria-label="Skill" hidden><option value="${id}">${id}</option></select><button class="small" ${disabled?'disabled':''}>${text}</button></form>`;
+ const past=window.AtlasCasting.summary(b);
  const list=g.skills.map(s=>{
   const cool=Math.max(0,s.ready-g.minute),active=s.mode==='Active';
-  const reason=!g.hp?'Recovery required':cool?cool+' min cooldown':active?(['Strike','Fury'].includes(s.effect)&&!g.foe?'Needs an opponent':s.effect==='Remedy'&&g.hp===g.maxHp?'Health full':g.stamina<8?'Low stamina':'Ready'):'Always on';
+  const preview=window.AtlasCasting.preview(b,s.id,past);
+  const reason=!active?'Always on':preview.readyNow?'Ready':preview.reasons[0];
   return `<article class="t-item"><div class="t-line"><h3>${esc(s.name)}</h3><span class="t-badge">${s.mode}</span></div>
    ${pair(s.effect+' · Rank '+s.rank+' / 10',reason)}${bar(s.rank/10)}
-   ${pair('Skill XP ledger',fmt(trackTotal('skill-'+s.id)))}
+   ${pair('Skill XP ledger',fmt(preview.m.xp))}
    <div class="t-row">${tap('train',s.id,'Train · 15 stamina',stop||s.rank>=10||g.stamina<15)}
    ${tap('convert',s.id,active?'Make passive':'Make active',stop||s.rank<2||g.xp<30||g.stamina<10||cool)}
-   ${active?tap('cast',s.id,'Activate · 8 stamina',reason!=='Ready'):''}</div></article>`;
+   </div>${window.AtlasCastUI.entry(preview)}</article>`;
  }).join('');
  return `<div class="t-cols"><div>${card('Learned skills',`${pair('Level '+E.level(g)+' · '+fmt(g.xp)+' XP',fmt(g.stamina)+' stamina')}${bar((g.xp%100)/100)}
   ${stop?hint(g.foe?'An encounter is active. Using a skill can draw a counterattack.':'Recover before taking skill actions.',true):''}
   ${b.events.at(-1)?.engine?hint(b.events.at(-1).text):''}${list||hint('No learned skills on this timeline yet.')}
   ${hint('Training takes 60 minutes and grants one rank and 15 character XP. Switching mode requires rank 2, 30 lifetime XP, 10 stamina and 15 minutes with no active cooldown.')}<button class="t-link" data-panel="Skills">Local GM controls →</button>`,refs('Skill Registry'))}</div>
   <aside>${card('Learn a skill',`<form data-turn="learn" data-anchor="${anchor}">${field('name','Skill name','Established technique','',100,'required')}
-  <div class="t-grid">${select('mode','Mode',['Active','Passive'])}${select('effect','Effect',E.powers)}</div>${field('source','Source','Evidence or GM ruling','',200,'required')}
+  <div class="t-grid">${select('mode','Mode',['Active','Passive'])}${select('effect','Effect',E.powers)}</div>${window.AtlasCastUI.learn()}${field('source','Source','Evidence or GM ruling','',200,'required')}
   <button class="primary t-full" ${stop?'disabled':''}>Confirm learned skill</button></form>
-  ${hint('Strike boosts damage. Fury favors low health. Ward improves defense. Remedy restores health. Active skills have a three-minute cooldown.')}
+  ${hint('Strike boosts damage. Fury favors low health. Ward improves defense. Remedy restores health. Confirm access to the selected source. Edit costs, XP and triggers after learning.')}
   <button data-section="xp" class="t-link">Review an XP award →</button>`)}</aside></div>`;
 }
 function practice(){
@@ -135,8 +137,8 @@ function saveXP(){
 }
 function records(){
  const b=branch();
- const lines=[...(b?.memories||[]).filter(m=>m.candidate||m.kind==='Goals'&&m.text.includes(' candidate:')),...(b?.events||[]).filter(e=>e.award||e.engine?.xp||['convert','learn'].includes(e.engine?.type))].sort((a,b)=>String(b.at).localeCompare(String(a.at)));
- return card('Timeline records',`${lines.map(m=>`<article class="t-item"><div class="t-line"><span class="t-badge">${m.kind?'Candidate':m.award?esc(m.award.label):esc(m.engine.type)}</span><small>${esc(m.at)}</small></div><p>${esc(m.text)}</p><small>${esc(m.id)} · ${esc(m.source)}${m.award?' · '+esc(m.award.event)+' · '+esc(m.award.source):''}</small></article>`).join('')||hint('Candidate proposals, skill changes and XP events will appear here.')}`,refs('Event Records'));
+ const lines=[...(b?.memories||[]).filter(m=>m.candidate||m.kind==='Goals'&&m.text.includes(' candidate:')),...(b?.events||[]).filter(e=>e.award||e.ruleFor||e.engine?.xp||['convert','learn'].includes(e.engine?.type))].sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+ return card('Timeline records',`${lines.map(m=>`<article class="t-item"><div class="t-line"><span class="t-badge">${m.kind?'Candidate':m.award?esc(m.award.label):esc(m.engine?.type||'Rule change')}</span><small>${esc(m.at)}</small></div><p>${esc(m.text)}</p>${m.cast?window.AtlasCastUI.receipt(m):''}<small>${esc(m.id)} · ${esc(m.source)}${m.award?' · '+esc(m.award.event)+' · '+esc(m.award.source):''}</small></article>`).join('')||hint('Candidate proposals, skill changes and XP events will appear here.')}`,refs('Event Records'));
 }
 function refresh(){
  const config={triggers:['trigger-result',triggerResult,'record-trigger'],practice:['practice-result',practiceResult],xp:['xp-result',xpResult,'award-xp']}[ui.section];

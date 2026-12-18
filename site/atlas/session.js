@@ -60,15 +60,14 @@ function combat(g){
  form('condition','Apply condition',select('name','Effect',E.conditions)+num('minutes','Duration in minutes',60,1,525600)+source(),'Injury reduces attack by 2. Curse halves attack. Poison costs 2 HP at hourly boundaries. Guard adds 5 armor. Haste shortens new journeys by 25%.')));
 }
 function casts(g){
- const ready=g.skills.filter(x=>x.mode==='Active'&&x.ready<=g.minute);
- return ready.length?form('cast','Activate · 8 stamina',select('skill','Ready skill',ready)):'';
+ return g.skills.length?window.AtlasCastUI.quick():'';
 }
 function skills(g){
  const ss=g.skills;
  return grid(card('Skill book',entries(ss.map(s=>`<b>${esc(s.name)}</b> · ${s.mode} ${s.effect} · Rank ${s.rank}<br><small>${s.ready>g.minute?'Cooldown '+(s.ready-g.minute)+' min':'Ready'}</small>`),'No skills registered.')+casts(g)+
  (ss.length?form('train','Train for 60 minutes',select('skill','Skill',ss),'Spend 15 stamina for +1 rank and 15 XP, up to rank 10.')+form('convert','Switch active / passive',select('skill','Skill',ss),'Requires rank 2 and 30 lifetime XP. Costs 10 stamina and 15 minutes.'):'')+
  form('award','Confirm XP award',num('amount','XP',10,1,100000)+source(),'Enter a unique event reference. Repeat awards from the same reference are blocked.')),
- card('Learn a skill',form('learn','Confirm skill',field('name','Name')+select('mode','Mode',['Active','Passive'])+select('effect','Effect',E.powers)+source(),'Only add skills earned in this campaign. Active skills have a three-minute cooldown.')+
+ card('Learn a skill',form('learn','Confirm skill',field('name','Name')+select('mode','Mode',['Active','Passive'])+select('effect','Effect',E.powers)+window.AtlasCastUI.learn()+source(),'Confirm the world, actor and technique have access to the selected source. Edit the cost and trigger in the skill book.')+
  '<p>Strike improves damage. Fury is strongest at half health or below. Ward grants Guard or passive armor. Remedy restores health or improves rest.</p><p class="muted">Each 100 lifetime XP grants a level. Level bonuses add up to 50 points of attack.</p>'));
 }
 function recall(q=''){
@@ -97,7 +96,21 @@ function commit(a,key){
  if(a.type==='award'&&branch().events.some(e=>e.engine?.xp>0&&window.AtlasFactors.key(e.id)===window.AtlasFactors.key(a.source)))throw Error('This event already granted XP');
  const initial=a.type==='start',b=branch();
  if(initial&&b.game)throw Error('Already initialized');
+ if(a.type==='cast'){
+  const outcome=window.AtlasCasting.resolve(campaign(),b,a.skill,memberPage?builtInMatrix:null);
+  if(updateBranch(target=>window.AtlasCasting.record(campaign(),target,outcome))){
+   toast('Turn '+outcome.game.turn+' · '+fmt(outcome.cast.cost)+' EU · +'+outcome.xp+' XP · '+outcome.cast.count+'/'+outcome.cast.threshold+' uses');
+   return true;
+  }
+  return false;
+ }
+ if(a.type==='award'&&b.events.some(e=>e.cast&&window.AtlasFactors.key(e.id)===window.AtlasFactors.key(a.source)))throw Error('This cast already settled XP');
  const r=initial?{game:E.start(a),text:'The campaign rules take effect at '+a.place+'.',minutes:0,xp:0}:E.resolve(b.game,a);
+ if(a.type==='learn'){
+  const skill=r.game.skills.at(-1);
+  skill.rule=C.skillRule(skill.effect,a.powerSource||'stamina',a.source);
+  r.text+=' Source · '+window.AtlasCasting.poolTitle(skill.rule.resource)+'.';
+ }
  const at=new Date().toISOString(),id=C.ident('EVT');
  const event={id,at,text:r.text,source:a.source||'Local GM · '+a.type,status:'confirmed',engine:{type:a.type,action:a,date:E.date(r.game),minutes:r.minutes,xp:r.xp,turn:r.game.turn}};
  if(updateBranch(target=>{

@@ -97,7 +97,7 @@ function advance(g,minutes,notes){
  g.minute=end;
  g.effects=g.effects.filter(e=>{if(e.until>end)return true;notes.push(e.name+' expires.');return false});
 }
-function resolve(input,a){
+function resolve(input,a,cast){
  const g=structuredClone(validate(input)),out=[],before=g.minute;
  let time=0,combat=false,damage=0,guard=false,award=0;
  const effect=(name,minutes)=>{
@@ -156,7 +156,11 @@ function resolve(input,a){
  case 'convert':{
   const s=skill();check(s.rank>=2&&g.xp>=30&&s.ready<=g.minute,'Requires rank 2, 30 lifetime XP and no cooldown');spend(10);s.mode=s.mode==='Active'?'Passive':'Active';time=15;out.push(s.name+' changes to '+s.mode+'.');break}
  case 'cast':{
-  const s=skill();check(s.mode==='Active'&&s.ready<=g.minute,'Skill is passive or cooling down');spend(8);s.ready=g.minute+3;time=1;combat=!!g.foe;out.push('I activate '+s.name+'.');
+  const s=skill();check(s.mode==='Active'&&s.ready<=g.minute,'Skill is passive or cooling down');// A bound technique must pass the campaign matrix before the combat step.
+  check(!s.rule||cast?.skill===s.id,'Use the campaign skill resolver');
+  const duration=number(cast?.cooldown??3,1,525600);
+  if(cast)award=number(cast.xp,0,100000);
+  spend(8);s.ready=g.minute+duration;time=1;combat=!!g.foe;out.push('I activate '+s.name+'.');
   if(s.effect==='Strike'||s.effect==='Fury'){check(g.foe,'An opponent is required');damage=stats(g).attack+s.rank*(s.effect==='Fury'&&g.hp*2<=g.maxHp?6:3)}
   if(s.effect==='Ward')effect('Guard',3+s.rank);
   if(s.effect==='Remedy'){check(g.hp<g.maxHp,'HP already full');out.push('I recover '+heal(s.rank*6)+' HP.')}break}
@@ -167,7 +171,7 @@ function resolve(input,a){
  if(combat){
   const f=g.foe;
   if(damage){const dealt=Math.min(damage,f.hp);f.hp-=dealt;out.push('My strike deals '+dealt+' damage to '+f.name+'.')}
-  if(!f.hp){out.push(f.name+' falls.');award=Math.min(100,5+Math.ceil(f.maxHp/2));g.foe=null}
+  if(!f.hp){out.push(f.name+' falls.');award+=Math.min(100,5+Math.ceil(f.maxHp/2));g.foe=null}
   else{
    const hit=Math.min(g.hp,Math.max(0,f.attack-stats(g).armor-(guard?6:0)));g.hp-=hit;
    out.push(f.name+' counters for '+hit+' damage.');

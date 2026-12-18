@@ -102,6 +102,40 @@ function exercise(){
   click('#mx-only');ok($q('#rules-table').textContent.includes('Maintenance'),'formula filter');
   move('energy');click('[data-sheet="EU Pools"]');ok($q('#mx-title').textContent==='EU Pools','cross-tab rules');
 
+  // Use one shared rule through the builder, skill book, GM matrix and story room.
+  move('play');click('#main [data-gm="names"]');
+  const campaignID=campaign().id,branchID=branch().id;
+  submit('#gm-names',{title:'Willow',name:'Ari',genre:'Test genre',label:'New label',reference:'Night'});
+  ok(campaign().id===campaignID&&branch().id===branchID&&campaign().character.name==='Ari'&&branch().label==='New label','rename identities');
+  move('progression');section('book');turn('learn',{name:'Rain',mode:'Active',effect:'Ward',powerSource:'qi',source:'Witnessed'});
+  const skill=branch().game.skills.at(-1).id;
+  const gm=(a)=>'#main [data-gm="'+a+'"][data-skill="'+skill+'"]';
+  click(gm('edit'));click('#gm-edit [name=checked]');submit('#gm-edit',{skillName:'River ward',threshold:1,cooldown:4,base:10});
+  ok(branch().game.skills.at(-1).name==='River ward','edit skill');
+  move('energy');section('builder');click('[data-key="Workbook aura"]');click('#bind-skill');
+  for(const box of document.querySelectorAll('#gm-link input[type=checkbox]'))box.click();
+  submit('#gm-link',{targetSkill:skill,approval:'Approved by GM'});
+  ok(branch().game.skills.at(-1).rule.resource==='build'&&branch().pools.qi===70,'link without spending');
+  width('linked skills');click(gm('inspect'));ok($q('#dialog-body').textContent.includes('21.702'),'linked preview');
+  click('[data-action="close"]');click(gm('cast'));
+  ok(branch().pools.qi===40&&branch().pools.mana===60&&branch().events.at(-1).cast?.xp===10,'one linked charge');
+  ok($q(gm('cast')).disabled&&branch().memories.at(-1).candidate?.skill===skill,'cooldown and automatic trigger');
+  move('rules');section('campaign');width('GM matrix');
+  ok($q('#studio-tool').textContent.includes('River ward'),'matrix filled');
+  section('data');input('#gm-data-sheet','Cast History');width('campaign table');
+  ok($q('#gm-values').textContent.includes('River ward'),'matrix history');
+  section('catalog');input('#catalog-query','Neon');width('catalog');
+  ok($q('#gm-books-list').textContent.includes('Afterimage for Rent'),'book search');
+  move('session');panel('Turns');turn('wait',{minutes:5});
+  move('play');input('#message-text','/cast River ward');submit('#message-form');
+  ok(branch().pools.qi===10&&branch().pools.mana===40&&branch().events.at(-1).cast?.xp===9,'story use');
+  const used=branch().events.length;
+  input('#message-text','/cast River ward');submit('#message-form');
+  ok(branch().events.length===used&&branch().pools.qi===10,'repeat blocked');
+  move('energy');section('history');ok($q('#studio-tool').textContent.includes('River ward'),'energy history');
+  move('progression');section('records');ok($q('#studio-tool').textContent.includes('River ward'),'skill history');
+  const loaded=AtlasCore.parseBackup(localStorage.getItem('atlas.studio.v3')).campaigns[0];
+  ok(loaded.branches.find(x=>x.id===branchID).game.skills.at(-1).rule.resource==='build','saved linked skill');
   document.body.textContent='ATLAS_BROWSER_PASS';
  }catch(e){document.body.textContent='ATLAS_BROWSER_FAIL '+e.message+' '+document.getElementById('toast')?.textContent}
 }

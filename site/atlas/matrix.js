@@ -38,7 +38,7 @@ for(const [n,rows] of Object.entries(starter))rows.forEach((row,i)=>row.forEach(
 let data,book,list,groupsByName,formulaCount,group='',global=true,onlyFx=false,layout='reader',limit=12,facet=-1,filterValue='',matches=[],dialogRow;
 const text=v=>v==null||v===''?'—':typeof v==='number'?fmt(v):String(v);
 const current=()=>list.find(x=>x.name===sheet);
-const reset=()=>{data=null;group='';sheet='';page=0;query='';facet=-1;filterValue='';onlyFx=showFormulas=false;global=true;layout='reader'};
+const reset=()=>{views.rules.section='reference';data=null;group='';sheet='';page=0;query='';facet=-1;filterValue='';onlyFx=showFormulas=false;global=true;layout='reader'};
 function setup(){
  const source=Object.keys(rules).length?rules:starter;
  if(source!==data){
@@ -57,12 +57,16 @@ function clearFilters(){
  page=0;query='';onlyFx=false;facet=-1;filterValue='';
 }
 function open(name){
+ views.rules.section='reference';
  setup();
  const target=list.find(s=>s.name===name)||list.find(s=>s.name===({'Trigger Engine':'Trigger Ledger','XP Progression':'XP Ledger','Event Records':'XP Ledger'})[name]);
  if(target){sheet=target.name;group='';clearFilters()}
  go('rules');if(!target)toast('This worksheet is outside the current reference. Import the full matrix or open the member edition.');
 }
-window.AtlasMatrix={open,reset};
+window.AtlasMatrix={open,reset,inspect(name,idx){
+ closeDialog();open(name);
+ if(current()?.name===name)showRow(current().entries[idx]);
+}};
 function sidebar(){
  const grouped=group?[[group,groupsByName.get(group)]]:[...groupsByName];
  return `<div class="mx-library"><div class="t-line"><h2>Worksheets</h2><span class="t-badge">${list.length}</span></div>
@@ -92,8 +96,9 @@ function sourceLine(){
  ${$('workbook-data').textContent.trim()!=='null'?'<button data-action="workbook">Download Excel</button>':''}</div>`;
 }
 function view(){
+ if(views.rules.section!=='reference')return window.AtlasCastUI.matrix(views.rules.section);
  setup();const badge=data===starter?'Public starter':data===builtInMatrix?'Member workbook':'Local import';
- return tabs('rules','Rules matrix',`<span>${badge}</span><span>${fmt(list.length)} sheets · ${fmt(formulaCount)} formulas</span>`,[],'',
+ return tabs('rules','Rules matrix',`<span>${badge}</span><span>${fmt(list.length)} sheets · ${fmt(formulaCount)} formulas</span>`,window.AtlasCastUI.panels,'reference',
  `<div class="mx-toolbar"><label class="mx-search">${icon('search')}<input type="search" id="rule-query" aria-label="Search rules" placeholder="Search a factor, source or formula…" value="${esc(query)}"></label>
  ${select('mx-scope','Search in',[['all','All worksheets'],['one','Selected sheet']],global?'all':'one')}
  <button data-tool="clear">Clear</button></div>
@@ -193,8 +198,13 @@ function snapshot(){
  });
  return C.rules(copy);
 }
-const ui=views.rules={mount:draw,submit(f){if(f.id==='mx-edit')applyInputs(f)},
+const ui=views.rules={section:'reference',mount(){if(this.section==='reference')draw();else if(this.section==='catalog')window.AtlasCastUI.search();else if(this.section==='data')window.AtlasCastUI.dataTable()},submit(f){if(f.id==='mx-edit')applyInputs(f)},
  input(el,type){
+  if(this.section!=='reference'){
+   if(this.section==='data'&&((el.id==='gm-data-filter'&&type==='input')||(el.id==='gm-data-sheet'&&type==='change')))window.AtlasCastUI.dataTable();
+   if(this.section==='catalog'&&['catalog-query','catalog-genre','catalog-format'].includes(el.id))window.AtlasCastUI.search();
+   return;
+  }
   if(el.id==='rule-query'&&type==='input'){query=el.value;page=0;draw();return}
   if(type!=='change')return;
   switch(el.id){

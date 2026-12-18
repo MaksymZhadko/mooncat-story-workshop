@@ -95,7 +95,8 @@ function game(s){
   items:[item(3,h.weapon,'Weapon',3,14,2,1,true),item(4,h.armor,'Armor',2,12,3,1,true),
    item(5,neon?'Repair patch':'Field dressing','Healing',8,6,1,2),item(6,neon?'Reboot chip':'Clearing charm','Cleanse',0,8,1),
    item(7,s.material.name,'Material',0,9,1),item(8,neon?'Transit pass':'Travel ration','Resource',0,3,1,2)],
-  skills:[{...h.active,id:9,mode:'Active',rank:1,ready:0},{...h.passive,id:10,mode:'Passive',rank:1,ready:0}],
+  skills:[h.active,h.passive].map((v,i)=>({...v,id:9+i,mode:i?'Passive':'Active',rank:1,ready:0,
+   rule:C.skillRule(v.effect,h.qi||h.mana?(h.qi>=h.mana?'qi':'mana'):'stamina','Crossroads '+s.code+' · starter technique')})),
   effects:[],foe:null,claims:[],factions:s.factions.map((name,i)=>({name,id:i+1,trust:0,stock:i?60:50,treasury:i?600:400,income:i?8:4}))
  });
 }
@@ -103,6 +104,7 @@ function campaign(s,r){
  const log=journal(s,r),h=s.hero,src='Crossroads '+s.code+' · original demo';
  const c=C.createCampaign({title:s.title,name:r.name.trim(),age:r.age,genre:s.genre,world:[s.pitch,s.world.region+' · '+s.world.primer,'Factions · '+s.factions.join(' / '),'Themes · '+s.content].join('\n')});
  const b=C.createBranch('Crossroads · '+s.code);
+ c.reference=s.title;
  c.source=src+'. Independent story. No prior campaign is assumed.';
  c.activeBranch=b.id;c.branches.push(b);
  b.game=game(s);b.pools={qi:h.qi,mana:h.mana};

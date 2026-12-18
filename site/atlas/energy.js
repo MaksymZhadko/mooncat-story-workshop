@@ -33,7 +33,8 @@ const builder=()=>`<div class="t-cols"><form id="energy-form" data-draft data-ca
  </form><aside class="t-side"><section class="t-card t-feature"><div class="t-line"><h2>Live preview</h2><span class="t-badge">Sandbox</span></div>
  <div id="energy-result" role="status"></div><button class="primary t-full" type="button" data-tool="add" id="add-energy">${icon('plus')} Add to queue</button>
  <div class="t-row"><button data-section="batch" id="inspect-queue">Queue (${queue.length})</button><button data-tool="reset">Reset</button></div>
- ${hint('Previewing and queuing never spend campaign energy.')}</section></aside></div>`;
+ <button class="t-full" type="button" data-gm="link" id="bind-skill">Link build to skill</button>
+ ${hint('Linking saves the recipe. Using the skill pays for it once. A separate queue commitment spends energy again.')}</section></aside></div>`;
 function construction(){
  const d=read('energy-form'),effects=C.disciplines.map(kind=>({kind,eu:d['split'+kind]}));
  if(d.mode==='Cast'){d.upkeep=0;d.turns=0}
@@ -114,7 +115,7 @@ function batchResults(){
 }
 function history(){
  const rows=branch()?.events.filter(e=>Array.isArray(e.allocations)||e.balances).reverse()||[];
- return card('Energy ledger',rows.map(e=>`<div class="t-item"><small>${esc(e.at)} · ${esc(e.id)}</small><h3>${esc(e.text)}</h3><p>${esc(e.evidence||e.source)}</p>${Array.isArray(e.allocations)?e.allocations.map((x,i)=>`<button class="small" data-tool="recall" data-id="${esc(e.id)}" data-i="${i}">Reuse ${esc(x?.form||'build')}</button>`).join(' '):''}</div>`).join('')||hint('Balance changes and committed builds from this timeline appear here.'));
+ return card('Energy ledger',rows.map(e=>`<div class="t-item"><small>${esc(e.at)} · ${esc(e.id)}</small><h3>${esc(e.text)}</h3><p>${esc(e.evidence||e.source)}</p>${e.cast?window.AtlasCastUI.receipt(e):''}${Array.isArray(e.allocations)?e.allocations.map((x,i)=>`<button class="small" data-tool="recall" data-id="${esc(e.id)}" data-i="${i}">Reuse ${esc(x?.form||'build')}</button>`).join(' '):''}</div>`).join('')||hint('Balance changes and committed builds from this timeline appear here.'));
 }
 function loadBuild(x){
  C.construction(x);
@@ -144,19 +145,20 @@ function commit(){
 window.poolsDialog=function(){
  const b=branch();if(!b)return toast('Select a campaign first');
  const control=k=>`<label>${name(k)} · EU<input name="${k}" type="number" min="0" max="1000000000000" step="any" value="${esc(b.pools[k]??'')}" placeholder="Unknown"></label>`;
- openDialog('Record available energy',`<form id="pools-form" data-key="${esc(scope())}"><p>${esc(campaign().title)} · ${esc(b.label)}. A blank balance remains unknown.</p><div class="form-grid">${control('qi')}${control('mana')}</div><details class="t-detail"><summary>Additional sources</summary><div class="form-grid">${C.resources.slice(2).map(control).join('')}</div></details>${field('pool-evidence','Source or correction reason','Established record','',1000,'required')}<button class="primary" style="margin-top:16px">Record balances</button></form>`);
+ openDialog('Record available energy',`<form id="pools-form" data-key="${esc(window.AtlasSkillActions.guard())}"><p>${esc(campaign().title)} · ${esc(b.label)}. A blank balance remains unknown.</p><div class="form-grid">${control('qi')}${control('mana')}</div><details class="t-detail"><summary>Additional sources</summary><div class="form-grid">${C.resources.slice(2).map(control).join('')}</div></details>${field('pool-evidence','Source or correction reason','Established record','',1000,'required')}<button class="primary" style="margin-top:16px">Record balances</button></form>`);
 };
 document.addEventListener('submit',e=>{
  const f=e.target;if(f.id!=='pools-form')return;
  e.preventDefault();
  const d=Object.fromEntries(new FormData(f)),source=d['pool-evidence'].trim();
- if(!source||f.dataset.key!==scope())return toast('Check the timeline and evidence.');
+ if(!source||!branch()||f.dataset.key!==window.AtlasSkillActions.guard())return toast('Check the timeline and evidence.');
  const balances=Object.fromEntries(C.resources.filter(k=>['qi','mana'].includes(k)||d[k]!==''||branch().pools[k]!==undefined).map(k=>[k,d[k]===''?null:Number(d[k])]));
  if(updateBranch(b=>{
   const prior=b.pools;b.pools=balances;
   b.events.push({id:C.ident('EVT'),source,at:new Date().toISOString(),status:'confirmed',text:'Balances recorded · '+Object.entries(balances).map(([k,v])=>name(k)+' '+fmt(v)).join(' · '),balances,prior});
  }))closeDialog();
 });
+window.AtlasEnergy={construction,loadBuild};
 const ui=views.energy={section:'builder',
  mount(){preview();batchResults()},
  input(el,type){
@@ -184,5 +186,5 @@ const ui=views.energy={section:'builder',
    openDialog(x.mode+' · '+x.form,`<div class="tool">${pair('Vessel',x.vessel+' · '+units(x.capacity))}${pair('Method',x.method)}${pair('Element',x.element)}${pair('Input',units(r.input))}${r.stages.map(s=>pair(s.name,s.skipped?'Skipped':fmt(s.retain*100)+'%')).join('')}${pair('Upkeep',units(r.upkeep))}${x.effects.filter(e=>e.eu).map(e=>pair(e.kind,units(e.eu))).join('')}${pair('Unassigned',units(r.unassigned))}</div>`);
   }
  }};
-window.energyView=()=>tabs('energy','Energy laboratory',`<span id="energy-count">${queue.length} queued</span>${refs('Casting','Casting rules')}`,[['builder','Builder'],['batch','Queue & pools'],['history','Ledger']],ui.section,({builder,batch,history})[ui.section]());
+window.energyView=()=>tabs('energy','Energy laboratory',`<span id="energy-count">${queue.length} queued</span>${refs('Casting','Casting rules')}`,[['builder','Builder'],['batch','Queue & pools'],['skills','Skill costs'],['history','Ledger']],ui.section,({builder,batch,skills:window.AtlasCastUI.live,history})[ui.section]());
 })();

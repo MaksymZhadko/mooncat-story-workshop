@@ -56,7 +56,7 @@ function xp(d,b){
  const whole=Math.floor(raw+1e-9),id=key(d.event),char=d.track==='character';
  const duplicate=!!d.recorded||!!b?.events.some(e=>
   (e.award&&key(e.award.event)===id&&e.award.track===d.track)||
-  (char&&e.engine?.xp>0&&key(e.id)===id))||
+  ((e.cast&&(char||e.cast.track===d.track)||char&&e.engine?.xp>0)&&key(e.id)===id))||
   (char&&!!b?.game?.claims.some(c=>key(c)===id));
  const tests=[['Event reference',!!id],['Evidence source',clean(d.source)],['Evidence verified',!!d.verified],
   ['Unique event on this track',!duplicate],['Award from 1 to 100,000 whole XP',whole>=1&&whole<=100000]];

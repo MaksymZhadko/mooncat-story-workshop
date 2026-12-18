@@ -238,3 +238,29 @@
  .tool .t-tabs,.tool .t-feature{scroll-margin-top:155px}
 }
 @media(max-width:700px){.tool #tool-compact{top:99px}.tool .t-head{margin-bottom:14px}}
+
+/* Turn previews, campaign rule editors and book browser */
+.gm-entry,.gm-dialog form,.gm-dialog,.gm-quick,.gm-receipt[open],.gm-book{display:grid;gap:12px}
+.gm-entry{padding-top:6px}
+.gm-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,108px),1fr));gap:8px}
+.gm-metrics>div,.gm-formula,.gm-book{padding:12px;border-radius:12px;background:#11151d;border:1px solid #2d3543;min-width:0}
+.gm-metrics small,.gm-metrics b,.gm-formula code,.gm-formula small{display:block;overflow-wrap:anywhere}
+.gm-metrics b{margin-top:5px;color:var(--tone);font-size:15px}
+.gm-entry .t-hint,.tool .gm-book .t-hint{margin-top:0}
+.tool .gm-entry button,.tool .gm-dialog button{white-space:normal;overflow-wrap:anywhere;max-width:100%}
+.gm-dialog{padding-top:12px}
+.gm-dialog form>h3{padding-top:8px;border-top:1px solid var(--line)}
+.gm-dialog .t-row{margin-block:0!important}
+#gm-error{color:#ffb6a3;padding:14px;border:1px solid #864338;border-radius:10px}
+.gm-formula code{margin:8px 0;color:var(--tone);white-space:pre-wrap}
+.gm-book{align-content:start;padding:18px}
+.gm-book .mx-key{margin-bottom:0}
+#book-pages{display:flex;gap:6px}
+.gm-receipt summary{cursor:pointer;color:var(--tone)}
+.gm-receipt[open]{gap:1px}
+.gm-receipt .t-pair{border-bottom:1px solid #2d3543}
+.gm-quick{padding:12px 0 0}
+@media(max-width:540px){
+ .gm-entry button.primary{flex-basis:100%}
+ .gm-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
