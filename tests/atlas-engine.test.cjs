@@ -38,3 +38,9 @@ test('bad imported game state cannot silently load',()=>{const s=C.blank(),c=C.c
 test('comparison requires exact branch IDs',()=>assert.throws(()=>E.compare({id:'X'},{id:'Y'})));
 test('same records deduplicate and conflicts remain visible',()=>{const m={id:'M',kind:'Goals',text:'Visit',source:'E',status:'confirmed'},b={id:'B',memories:[m]};assert.equal(E.compare(b,b).length,0);assert.equal(E.compare(b,{...b,memories:[{...m,text:'Stay'}]})[0].state,'Conflict');assert.equal(b.memories[0].text,'Visit')});
 test('accepted correction excludes old fact from live context and retains original',()=>{const b={memories:[{id:'A'},{id:'B',replaces:'A',status:'confirmed'}]};assert.deepEqual(E.context(b),[b.memories[1]]);assert.equal(b.memories.length,2)});
+test('an already reviewed incoming memory is not proposed twice',()=>{
+ const record={id:'M',kind:'Goals',text:'Join',source:'Trial',status:'confirmed'};
+ const b={id:'B',memories:[{...record,id:'P',status:'proposed',importedId:'M',importedSource:'Trial',importedStatus:'confirmed'}]};
+ assert.deepEqual(E.compare(b,{id:'B',memories:[record]}),[]);
+ assert.equal(E.compare(b,{id:'B',memories:[{...record,text:'Leave'}]})[0].state,'Conflict');
+});

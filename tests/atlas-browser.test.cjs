@@ -46,8 +46,17 @@ for(const width of [390,1440])test('Studio in headless Chrome at '+width,{skip:!
   fs.cpSync(path.resolve(__dirname,'../site/atlas'),dir,{recursive:true});
   const file=path.join(dir,'index.html');
   fs.appendFileSync(file,'<script>('+exercise.toString()+')()</script>');
-  const run=cp.spawnSync(chrome,['--headless','--disable-gpu','--disable-background-networking','--no-first-run','--user-data-dir='+path.join(tmp,'profile'),'--window-size='+width+',900','--dump-dom',require('node:url').pathToFileURL(file).href],{encoding:'utf8',timeout:30000,maxBuffer:4e6});
+  // A cold Chrome process can exit with no document on a busy runner.
+  // Retry only an empty launch. Any rendered failure is final.
+  let run;
+  for(let attempt=1;attempt<=2;attempt++){
+   run=cp.spawnSync(chrome,['--headless','--disable-gpu','--disable-background-networking','--no-first-run','--user-data-dir='+path.join(tmp,'profile-'+attempt),'--window-size='+width+',900','--dump-dom',require('node:url').pathToFileURL(file).href],{encoding:'utf8',timeout:90000,maxBuffer:4e6});
+   if(run.stdout?.trim())break;
+   console.warn('Chrome produced no DOM on launch',attempt,run.error?.message||run.status,run.stderr?.slice(-400));
+  }
+  assert.ifError(run.error);
   assert.equal(run.status,0,run.stderr.slice(-1200));
+  assert.ok(run.stdout.trim(),'No document returned by Chrome after two launches');
   assert.ok(run.stdout.includes('<body>ATLAS_BROWSER_PASS</body>'),run.stdout.slice(-800));
  }finally{fs.rmSync(tmp,{recursive:true,force:true,maxRetries:4})}
 });
