@@ -94,7 +94,7 @@ test('Two browser profiles, a member migration, offline recovery, shared device 
     child.on('error',reject);child.on('exit',()=>reject(Error('Browser closed '+errors.slice(-500))));
    });
    assert.equal(out,expected);
-  }finally{clearTimeout(timer);if(child&&child.exitCode===null&&child.pid){const exited=new Promise(r=>child.once('exit',r));child.kill();await exited}}
+  }finally{clearTimeout(timer);if(child&&child.exitCode===null&&child.pid){const exited=new Promise(r=>child.once('close',r));child.kill();await exited}}
  };
  try{
   db.exec("INSERT INTO app VALUES(1,'fixture','unused')");
@@ -104,5 +104,15 @@ test('Two browser profiles, a member migration, offline recovery, shared device 
   await new Promise(r=>server.listen(0,'127.0.0.1',r));serverURL='http://127.0.0.1:'+server.address().port;
   await visit('/old','switch');await visit('/fresh','fresh');
   assert.equal(saves.prepare('SELECT count(*) AS n FROM campaign_heads').get().n,1);
- }finally{server.close();server.closeAllConnections();db.close();saves.close();fs.rmSync(work,{recursive:true,force:true,maxRetries:6})}
+ }finally{
+  server.close();server.closeAllConnections();db.close();saves.close();
+  // Chrome can still finish writing a profile in a helper process after the main process exits.
+  for(let attempt=1;;attempt++){
+   try{await fs.promises.rm(work,{recursive:true,force:true,maxRetries:3,retryDelay:150});break}
+   catch(e){
+    if(attempt>=5||!['ENOTEMPTY','EBUSY','EPERM'].includes(e.code))throw e;
+    await new Promise(r=>setTimeout(r,attempt*200));
+   }
+  }
+ }
 });
