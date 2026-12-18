@@ -193,7 +193,7 @@ function record(c,b,r,at=new Date().toISOString()){
  b.events.push({id,at,source,status:'confirmed',text:r.text,engine,cast:r.cast,award:r.award,allocations:r.allocations});
  b.messages.push({id:C.ident('MSG'),at,role:'gm',status:'confirmed',source:id,text:r.text});
  b.memories.push({id:C.ident('MEM'),at,kind:'Long-term',status:'confirmed',source:id,text:engine.date+' · '+r.text});
- if(b.codex?.length)(local?require('./world-turns.js'):root.AtlasWorldTurns).advance(b,old,b.events.at(-1),r.facts);
+ if(b.codex?.length||b.social)(local?require('./world-turns.js'):root.AtlasWorldTurns).advance(b,old,b.events.at(-1),r.facts);
  if(r.candidate)b.memories.push({id:C.ident('MEM'),at,kind:'Goals',status:'proposed',source:id,candidate:r.candidate,
   text:r.cast.kind+' candidate · '+r.cast.name+' · '+r.cast.count+' qualifying uses. Review before granting any unlock.'});
 }
@@ -243,6 +243,7 @@ function sheets(c,b){
   const p=s.pools[k];return [s.code,k,p.unit,p.rate,p.capacity,p.opening,p.reserve,p.recovery,p.request];
  }))];
  if(b.codex?.length)tables['World codex']=[['ID','Category','Name','Source','Recorded','Fields','Results'],...b.codex.map(x=>[x.id,x.kind,x.title,x.source,x.at,JSON.stringify(x.inputs),JSON.stringify(x.value)])];
+ if(b.social)Object.assign(tables,(local?require('./social.js'):root.AtlasSocial).tables(b));
  if(b.codex?.length)Object.assign(tables,(local?require('./world-turns.js'):root.AtlasWorldTurns).tables(b));
  return tables;
 }

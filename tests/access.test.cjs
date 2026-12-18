@@ -51,7 +51,7 @@ test('GitHub registration, authenticated session, request, owner approval, expir
   assert.equal((await call('/matrix.json',user)).status,403);
   assert.equal((await submit(owner,'/approve',71)).status,303);
   const testBody="<body><script>const key='atlas.studio.v3'</script></body>";
-  db.prepare('INSERT INTO releases VALUES(?,?)').run('studio39',zlib.gzipSync(testBody).toString('base64'));
+  db.prepare('INSERT INTO releases VALUES(?,?)').run('studio310',zlib.gzipSync(testBody).toString('base64'));
   const member=await call('/play',user);assert.equal(member.status,200);
   const html=await member.text();assert.match(html,/atlas.studio.member.71.v3/);assert.match(html,/nonce=/);
   assert.ok(!member.headers.has('Access-Control-Allow-Origin'));

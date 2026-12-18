@@ -17,6 +17,8 @@ const act={type:'wait',minutes:1440},result=E.resolve(oldGame,act);
 branch.game=result.game;
 const event={id:C.ident('EVT'),text:result.text,source:'Fixture',status:'confirmed',at:new Date().toISOString(),engine:{type:act.type,action:act,turn:1,minutes:result.minutes,xp:0,date:E.date(result.game)}};
 branch.events.push(event);L.advance(branch,oldGame,event,result.facts);
+const Social=require('../site/atlas/social.js');
+Social.add(branch,Social.person(Social.presets[7],'Fixture NPC'));
 const initial={...C.blank(),selected:seed.id,campaigns:[seed]};
 test('Member build contains no account credentials or offline backup',()=>{
  const html=bundle({A:['</script>']});
@@ -39,12 +41,13 @@ async function exercise(step){
   await wait(()=>status().startsWith('Synced'),'initial sync');
   check(document.querySelector('[data-cloud-sync]'),'missing manual sync');
   if(step==='/switch'){
-   check(items().length===0&&!document.body.innerText.includes('Legacy campaign'),'shared profile exposed other account');
+   check(items().length===0&&!document.body.innerText.includes('Legacy campaign')&&!document.body.innerText.includes('Fixture NPC'),'shared profile exposed other account');
    check(document.querySelector('.cloud-box').textContent.includes('@fixture72'),'account name');
    return done('switch');
   }
   check(items().length===1&&items()[0].title==='Legacy campaign','unexpected account data');
   check(localStorage.getItem('atlas.studio.member.71.v3')===null,'legacy member data retained');
+  check(items()[0].branches[0].social.people[0].name==='Fixture NPC'&&items()[0].branches[0].social.people[0].mood.anger===35,'NPC lost in migration or sync');
   check(items()[0].branches[0].codex[0].kind==='myth'&&items()[0].branches[0].sandboxes[0].pools.spirit.opening===90,'world records dropped in sync');
   check(items()[0].branches[0].codex[1].live.stats.stockLeft===34&&items()[0].branches[0].events.at(-1).world.checked===2,'live world receipt lost in cloud');
   const library=items()[0].branches[0].codex;
@@ -80,7 +83,7 @@ async function exercise(step){
   check(document.querySelector('#message-text'),'could not resume');
   const c=new BroadcastChannel('atlas-access');c.postMessage('');c.close();
   await wait(()=>document.body.innerText.includes('Sign in again'),'old session stayed visible');
-  check(items().length===0&&!document.body.innerText.includes('Legacy campaign'),'old session in memory');
+  check(items().length===0&&!document.body.innerText.includes('Legacy campaign')&&!document.body.innerText.includes('Fixture NPC'),'old session in memory');
   return done('fresh');
  }catch(e){await done('FAIL '+e.message)}
 }
@@ -124,7 +127,7 @@ test('Two browser profiles, a member migration, offline recovery, shared device 
  try{
   db.exec("INSERT INTO app VALUES(1,'fixture','unused')");
   const mock={'World Index':[['Fixture'],['Practice'],['ID','Type','Genre','Title','Links','Notes'],['HW01','A','Horror','Test reference','—','Example']].map(r=>r.map(v=>({v,f:''})))};
-  db.prepare('INSERT INTO releases VALUES(?,?)').run('studio39',zlib.gzipSync(bundle(mock)).toString('base64'));
+  db.prepare('INSERT INTO releases VALUES(?,?)').run('studio310',zlib.gzipSync(bundle(mock)).toString('base64'));
   for(const id of [71,72])db.prepare('INSERT INTO members VALUES(?,?,?,?)').run(id,'fixture'+id,'approved',0);
   for(const token of ['71','72','73'])db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(createHash('sha256').update(token).digest('base64url'),token==='72'?72:71,Math.floor(Date.now()/1000)+3600);
   await new Promise(r=>server.listen(0,'127.0.0.1',r));serverURL='http://127.0.0.1:'+server.address().port;

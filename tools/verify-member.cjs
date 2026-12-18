@@ -8,8 +8,9 @@ const W=require('../site/atlas/world-rules.js'),S=require('../site/atlas/world-s
 const TM=require('../site/atlas/turn-matrix.js');
 const F=require('../site/atlas/world-atlas.js'),L=require('../site/atlas/load-matrix.js');
 const world=F.catalog(library.stories,data),T=require('../site/atlas/world-turns.js');
-const extended=C.rules({...data,...W.cached,...TM.sheets,...L.sheets});
-assert.equal(Object.keys(extended).length,89);
+const Social=require('../site/atlas/social.js');
+const extended=C.rules({...data,...W.cached,...TM.sheets,...L.sheets,...Social.sheets});
+assert.equal(Object.keys(extended).length,100);
 for(const s of library.stories){
  const sample=S.inspiration(s);
  const fresh=H.campaign(s,H.blank(s));
@@ -34,7 +35,7 @@ for(const [sheet,rows] of Object.entries(extended))rows.forEach((row,i)=>row.for
  const v=book.get(sheet,i,j);
  assert.ok(v===cell.v||cell.v!==''&&cell.v!=null&&Number.isFinite(v)&&Math.abs(v-Number(cell.v))<1e-8,sheet+' row '+(i+1)+', column '+(j+1));
 }));
-assert.equal(formulas,1514);
+assert.equal(formulas,1567);
 const mapped=new Set();
 for(const ref of world.books){
  const c=C.createCampaign({title:'Unrelated fixture',reference:ref.title,age:null,genre:'Original'}),b=C.createBranch('Member test');

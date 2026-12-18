@@ -21,8 +21,55 @@ function createCampaign(input){
 }
 function createBranch(label,parent){
  const b={id:ident('BRN'),label:text(label||'Main timeline','Branch label',100),parent:parent?parent.id:null,revision:0,scene:ident('SCN'),pools:{qi:null,mana:null},messages:[],memories:[],events:[],usedBuilds:[],notes:'',created:new Date().toISOString()};
- if(parent){for(const k of ['pools','messages','memories','events','usedBuilds','notes'])b[k]=structuredClone(parent[k]);if(parent.sandboxes)b.sandboxes=structuredClone(parent.sandboxes);if(parent.vesselPreset)b.vesselPreset=structuredClone(parent.vesselPreset);if(parent.heroCard)b.heroCard=parent.heroCard;if(parent.codex)b.codex=structuredClone(parent.codex);if(parent.game)b.game=structuredClone(parent.game);b.sourceRevision=parent.revision;}
+ if(parent){for(const k of ['pools','messages','memories','events','usedBuilds','notes'])b[k]=structuredClone(parent[k]);if(parent.social)b.social=structuredClone(parent.social);if(parent.sandboxes)b.sandboxes=structuredClone(parent.sandboxes);if(parent.vesselPreset)b.vesselPreset=structuredClone(parent.vesselPreset);if(parent.heroCard)b.heroCard=parent.heroCard;if(parent.codex)b.codex=structuredClone(parent.codex);if(parent.game)b.game=structuredClone(parent.game);b.sourceRevision=parent.revision;}
  return b;
+}
+const socialKeys={
+ traits:['empathy','sociability','vigilance','composure','curiosity','assertiveness'],
+ emotions:['joy','hope','interest','fear','anger','sadness','shame','jealousy','gratitude','surprise'],
+ needs:['stress','energy','belonging'],
+ bonds:['trust','respect','friendship','familiarity','resentment','rivalry','debt']
+};
+function validateSocial(b){
+ const s=b.social,g=b.game,ids=new Set(),links=new Set(),pairs=new Set(),promises=new Set();
+ if(!g||s?.version!==1||s.through!==g.turn)fail('Social clock does not match the timeline');
+ for(const [key,max] of [['people',250],['ties',5000],['promises',2000],['history',1000]]){
+  if(!Array.isArray(s[key])||s[key].length>max)fail('Social limit for '+key+' is '+max);
+ }
+ const integer=(n,max=100)=>{if(!Number.isSafeInteger(n)||n<0||n>max)fail('Invalid social value')};
+ const fields=(x,keys)=>{for(const k of keys)integer(x?.[k])};
+ for(const p of s.people){
+  if(!p||typeof p.id!=='string'||!/^NPC[0-9]{6,70}$/.test(p.id)||ids.has(p.id)||!text(p.name,'NPC name',100).trim())fail('Invalid NPC or duplicate ID');
+  ids.add(p.id);
+  for(const k of ['role','goal','voice','place','boundary'])text(p[k],'NPC '+k,['goal','voice','boundary'].includes(k)?300:100);
+  if(!['Open','Needs space','No contact'].includes(p.contact))fail('Invalid contact rule');
+  integer(p.start,23);integer(p.end,23);
+  if(p.actor!==''&&(links.has(p.actor)||p.actor===b.heroCard||!b.codex?.some(r=>r.kind==='actor'&&r.id===p.actor&&!r.source.startsWith('Player-reviewed story builder'))))fail('Select a unique NPC actor from this timeline');
+  if(p.actor)links.add(p.actor);
+  if(p.faction!==0&&!g.factions.some(f=>f.id===p.faction))fail('Select a faction from this timeline');
+  fields(p.traits,socialKeys.traits);fields(p.base,socialKeys.emotions);fields(p.mood,socialKeys.emotions);fields(p.needs,socialKeys.needs);
+ }
+ const pair=(x)=>ids.has(x.from)&&(x.to==='player'||ids.has(x.to))&&x.from!==x.to;
+ for(const x of s.ties){
+  if(!x||!pair(x)||pairs.has(x.from+'/'+x.to)||!text(x.label,'Bond label',70).trim())fail('Invalid or duplicate relationship');
+  pairs.add(x.from+'/'+x.to);integer(x.day,Math.floor(g.minute/1440));integer(x.count,1e9);fields(x,socialKeys.bonds);
+ }
+ for(const id of ids)if(!pairs.has(id+'/player'))fail('Missing NPC perspective');
+ const events=new Map(b.events.map(e=>[e.id,e]));
+ for(const x of s.promises){
+  const first=events.get(x?.id),last=events.get(x?.result);
+  if(!ids.has(x?.who)||promises.has(x.id)||first?.engine?.action?.type!=='social'||first.engine.action.who!==x.who||!text(x.text,'Promise',160).trim())fail('Invalid promise source');
+  integer(x.due,1e12);
+  if(!['Pending','Kept','Broken','Missed'].includes(x.status)||(x.status==='Pending'?(x.result!==''||x.due<g.minute):(!last?.engine||last.engine.turn<=first.engine.turn)))fail('Invalid promise settlement');
+  promises.add(x.id);
+ }
+ let prior=-1;
+ for(const h of s.history){
+  if(!h||!pair(h)||!pairs.has(h.from+'/'+h.to)||h.turn<=prior||events.get(h.event)?.engine?.turn!==h.turn||typeof h.engaged!=='boolean')fail('Invalid social history');
+  prior=h.turn;integer(h.turn,g.turn);integer(h.minute,g.minute);integer(h.openness);integer(h.impact,200);
+  text(h.scene,'Social situation',80);text(h.cue,'Reaction',800);
+  for(const k of [...socialKeys.emotions,...socialKeys.needs,...socialKeys.bonds,'standing'])integer(Math.abs(finite(h.delta?.[k],k,-100,100)));
+ }
 }
 function validateState(s){
  if(!s||s.schema!=='atlas-studio'||s.version!==VERSION||!Array.isArray(s.campaigns)||s.campaigns.length>100)fail('Unsupported backup. Import an ATLAS Studio v3 backup; older saves need reconciliation.');
@@ -117,6 +164,7 @@ function validateState(s){
      if(key==='memories'&&!['Long-term','Recent','Relationships','Goals'].includes(r.kind))fail('Invalid memory category');
     }
    }
+   if(b.social!==undefined)validateSocial(b);
   }
   if(!ids.has(c.activeBranch))fail('Active branch not found');
  }
@@ -289,6 +337,6 @@ function validateSkillRule(r){
  }else if(r.build!==undefined||r.review!==undefined)fail('Only a linked skill may contain a build');
  return r;
 }
-const api={vesselLoad,triggerTypes,skillDefaults,skillRule,validateSkillRule,VERSION,ID,auxiliary,resources,disciplines,blank,ident,createCampaign,createBranch,validateState,parseBackup,construction,budget,commitBudget,adultEligibility,trigger,xp,rules};
+const api={socialKeys,validateSocial,vesselLoad,triggerTypes,skillDefaults,skillRule,validateSkillRule,VERSION,ID,auxiliary,resources,disciplines,blank,ident,createCampaign,createBranch,validateState,parseBackup,construction,budget,commitBudget,adultEligibility,trigger,xp,rules};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.AtlasCore=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

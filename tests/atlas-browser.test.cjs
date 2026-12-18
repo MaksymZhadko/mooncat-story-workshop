@@ -231,11 +231,35 @@ function exercise(){
   move('rules');section('reference');input('#sheet-select','Vessel load');click('#mx-scenario [data-library="limits"]');
   ok($q('#vl-result').textContent.includes('Vessel limit'),'matrix to calculator');
   move('rules');section('data');input('#gm-data-sheet','Saved vessel load');ok($q('#gm-values').textContent.includes('Human'),'live load');
+  move('social');section('sandbox');width('social sandbox');
+  input('#so-profile','P240');input('#so-kind','aid');
+  ok($q('#so-result').textContent.includes('Openness')&&!branch().social,'sandbox isolation');
+  section('people');click('[data-tool="add-npc"]');width('people editor');
+  input('#so-profile','P2');click('[data-tool="template-npc"]');
+  submit('#so-editor',{'so-name':'Mara','so-goal':'Private detail'});
+  ok(branch().social?.people[0].name==='Mara'&&!packet().includes('Private detail'),'NPC packet privacy');
+  width('people');click('[data-tool="interact"]');width('social interaction');
+  const socialTurn=branch().game.turn;
+  ok(!$q('#so-commit').disabled&&$q('#so-result').textContent.includes('Openness'),'turn preview');
+  click('#so-commit');
+  ok(branch().game.turn===socialTurn+1&&branch().social.ties[0].trust===38&&branch().memories.at(-1).kind==='Relationships','social turn');
+  width('social journal');section('network');width('social ties');
+  submit('#so-link',{'so-label':'Mentor'});ok(branch().social.ties[0].label==='Mentor','relationship correction');
+  section('pledges');click('[data-tool="promise"]');input('#so-text','Return the map');input('#so-hours',1);click('#so-commit');
+  width('social promises');ok(branch().social.promises[0].status==='Pending','new promise');
+  click('[data-tool="keep"]');click('#so-commit');
+  ok(branch().social.promises[0].status==='Kept','settled promise');
+  move('rules');section('data');input('#gm-data-sheet','NPC emotions');ok($q('#gm-values').textContent.includes('Mara'),'live social table');
+  section('reference');input('#sheet-select','Social · Emotional baseline');click('#mx-scenario [data-id="social"]');
+  section('people');click('[data-tool="edit-npc"]');submit('#so-editor',{'so-contact':'No contact'});
+  click('[data-tool="interact"]');ok($q('#so-commit').disabled,'contact gate');
+  move('play');input('#message-text','/social');submit('#message-form');ok($q('.tool-social'),'chat command');
+  ok(AtlasCore.parseBackup(localStorage.getItem('atlas.studio.v3')).campaigns.find(c=>c.id===campaign().id).branches.some(b=>b.social?.history.length===3),'social persistence');
   for(const item of [...document.querySelectorAll('#nav button')]){
    move(item.dataset.id);ok($q('#main').children.length>0&&$q('#nav [aria-current]').dataset.id===item.dataset.id,'navigation '+item.dataset.id);
   }
   move('library');click('[data-action="select"][data-id="'+campaignID+'"]');
-  ok(!branch().vesselPreset&&AtlasApp.getQueue().length===0,'campaign isolation after library');
+  ok(!branch().social&&!branch().vesselPreset&&AtlasApp.getQueue().length===0,'campaign isolation after library');
   document.body.textContent='ATLAS_BROWSER_PASS';
  }catch(e){document.body.textContent='ATLAS_BROWSER_FAIL '+e.message+' '+document.getElementById('toast')?.textContent}
 }

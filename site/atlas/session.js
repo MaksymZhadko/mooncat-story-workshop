@@ -85,7 +85,7 @@ function reviewHTML(){
 }
 window.sessionView=function(){
  const b=branch();if(!b)return noCampaign();const g=b.game;
- return `<div class="r-session">${head(g)}${g?window.AtlasTurnUI.ribbon(b):''}${tab==='Continuity'?continuity():!g?setup():`
+ return `<div class="r-session">${head(g)}<div class="toolbar"><button data-action="go" data-id="social">Social life · ${b.social?.people.length||0} NPCs ↗</button></div>${g?window.AtlasTurnUI.ribbon(b):''}${tab==='Continuity'?continuity():!g?setup():`
  ${!g.hp?'<div class="notice">Incapacitated. Rest or use a remedy.</div>':''}
  ${g.foe&&tab!=='Combat'&&tab!=='Turns'?'<div class="notice">Encounter active. <button data-panel="Combat">Return to combat</button></div>':''}
  ${b.events.at(-1)?.engine?`<div role="status" class="r-outcome">${esc(b.events.at(-1).text)}</div>`:''}
@@ -95,6 +95,7 @@ function commit(a,key,entry){
  if(!branch()||guard()!==key)throw Error('Timeline changed. Review the current state.');
  if(a.type==='award'&&branch().events.some(e=>e.engine?.xp>0&&window.AtlasFactors.key(e.id)===window.AtlasFactors.key(a.source)))throw Error('This event already granted XP');
  const initial=a.type==='start',b=branch();
+ if(a.type==='social')a=window.AtlasSocial.prepare(b,a);
  if(initial&&b.game)throw Error('Already initialized');
  if(a.type==='cast'){
   const outcome=window.AtlasCasting.resolve(campaign(),b,a.skill,memberPage?builtInMatrix:null);

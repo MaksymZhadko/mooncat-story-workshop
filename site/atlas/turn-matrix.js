@@ -2,11 +2,12 @@
 (function(root){
 'use strict';
 const X=typeof module!=='undefined'&&module.exports?require('./formulas.js'):root.AtlasFormulas;
-const sheets={},rules={};
 const cell=(v,f='')=>({v,f});
+function create(prefix){
+const sheets={},rules={};
 function sheet(key,title,description,inputs,outputs){
  const rows=[['Measure','Value','Unit','Meaning'].map(v=>cell(v))],address={},names={},defaults={};
- const name='Turn · '+title;
+ const name=prefix+title;
  const add=(id,label,value,f,unit,note)=>{
   rows.push([cell(label),cell(value,f),cell(unit),cell(note)]);
   address[id]='B'+rows.length;names[id]=label;
@@ -24,6 +25,17 @@ function sheet(key,title,description,inputs,outputs){
  const book=X.book({[name]:rows});
  for(const o of calc)rows[o.row][1].v=book.get(name,o.row,1);
 }
+function calculate(key,values){
+ const m=rules[key],book=X.book(sheets);
+ for(const k of Object.keys(m.defaults)){
+  const v=values[k];if(!Number.isFinite(v))throw Error('Missing '+key+' factor '+k);
+  book.set(m.name,...X.coords(m.address[k]),v);
+ }
+ return Object.fromEntries(m.calc.map(o=>[o.id,book.get(m.name,o.row,1)]));
+}
+return {sheet,sheets,rules,calculate};
+}
+const {sheet,sheets,rules,calculate}=create('Turn · ');
 sheet('clock','World clock','Use elapsed game time and successful GM actions. A preview or a failed action never ticks.',{
  before:[1380,'Starting minute'],after:[1500,'Ending minute'],xp:[15,'Character XP earned'],oldHp:[24,'Starting HP'],hp:[22,'Ending HP']
 },[
@@ -119,14 +131,6 @@ sheet('dice','Check history','Preserve the recorded outcome. No automatic reroll
  ['passed','Passed','IF(@margin>=0,1,0)','flag','Ties pass']
 ]);
 sheets['World update order']=[['System','Worksheet','When it runs','Responsibility'],...Object.values(rules).map((m,i)=>[m.title,m.name,i?'After the GM action':'Once per successful turn',m.description])].map(row=>row.map(v=>cell(v)));
-function calculate(key,values){
- const m=rules[key],book=X.book(sheets);
- for(const k of Object.keys(m.defaults)){
-  const v=values[k];if(!Number.isFinite(v))throw Error('Missing '+key+' factor '+k);
-  book.set(m.name,...X.coords(m.address[k]),v);
- }
- return Object.fromEntries(m.calc.map(o=>[o.id,book.get(m.name,o.row,1)]));
-}
-const api={sheets,rules,calculate};
+const api={sheets,rules,calculate,create};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.AtlasTurnMatrix=api;
 })(globalThis);

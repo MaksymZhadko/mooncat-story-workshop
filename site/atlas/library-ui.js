@@ -34,7 +34,7 @@ function summary(){
  const b=branch(),p=b&&A.resolve(campaign()),missing=b?A.missing(b):[];
  const ready=A.kinds.length-missing.length;
  return card('Reference library',`<div class="wl-summary"><div><b>${fmt(total)}</b><small>Presets</small></div><div><b>${Object.keys(A.groups).length}</b><small>Categories</small></div><div><b>${A.count}</b><small>Per category</small></div></div>
- <div class="t-row">${btn('browse','Browse all categories','primary')}${btn('limits','Species & vessels')}${refs(L.index,'Matrix index')}</div>`)+
+ <div class="t-row">${btn('browse','Browse all categories','primary')}${btn('limits','Species & vessels')}<button type="button" data-action="go" data-id="social">Social life · 240 profiles + 240 situations</button>${refs(L.index,'Matrix index')}</div>`)+
  (b?card('Automatic cards',`<div class="t-line"><strong>${esc(p.type+' · '+p.title)}</strong><span class="t-badge">${ready} / 8 covered</span></div>
  ${bar(ready/8)}${hint('Matched by story, book or genre. Your existing cards take priority. Dice are ready to roll separately.')}
  <div class="wl-jump">${A.kinds.map(k=>{const r=b.codex?.find(x=>x.id===b.heroCard&&k==='actor')||b.codex?.find(x=>x.kind===k);return r?`<button data-tool="reopen" data-id="${esc(r.id)}"><small>${esc(A.groups[k])}</small><b>${esc(r.title)}</b></button>`:''}).join('')}</div>

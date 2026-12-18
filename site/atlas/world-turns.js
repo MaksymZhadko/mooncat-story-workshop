@@ -172,6 +172,7 @@ function statsFor(b,r,old,a,facts,time){
 }
 function advance(b,old,event,facts){
  const g=b.game,act=event.engine.action,records=b.codex||[];
+ if(b.social||act.type==='social')(local?require('./social.js'):root.AtlasSocial).advance(b,old,event);
  if(!records.length)return;
  check(!event.world&&g.turn===old.turn+1&&g.turn===event.engine.turn&&event.id===b.events.at(-1)?.id,'World turn is stale or already settled');
  if(act.worldId)check(records.some(r=>r.id===act.worldId&&r.kind===act.worldKind),'World record not found');

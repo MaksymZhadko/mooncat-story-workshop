@@ -127,6 +127,9 @@ function resolve(input,a,cast){
   if(x.kind==='Healing'){check(g.hp<g.maxHp&&x.power>0,'Healing would have no effect');out.push('I recover '+heal(x.power)+' HP with '+x.name+'.')}
   else{check(x.kind==='Cleanse'&&g.effects.some(e=>conditions.slice(0,4).includes(e.name)),'Select a usable remedy');g.effects=g.effects.filter(e=>!conditions.slice(0,4).includes(e.name));out.push('I use '+x.name+'. Harmful conditions clear.')}
   x.qty--;time=1;combat=!!g.foe;break}
+ case 'social':{
+  check(/^NPC[0-9]{6,70}$/.test(a.who),'Choose a social profile.');
+  time=number(a.minutes,1,180);out.push('The conversation takes '+time+' minutes.');break}
  case 'companion':case 'meditate':case 'rite':case 'activate':case 'service':{
   check(/^FCT[0-9]{6,70}$/.test(a.worldId),'Choose an entry from the world library');
   const title=label(a.name);

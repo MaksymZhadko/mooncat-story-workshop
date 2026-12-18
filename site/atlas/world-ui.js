@@ -94,7 +94,7 @@ function editor(k){
   k==='dice'&&live?.codex?.some(r=>r.kind==='actor')?select('check-actor','Use a physical check bonus',[['','Choose an actor'],...live.codex.filter(r=>r.kind==='actor').map(r=>[r.id,r.title+' · '+(r.live?.stats.bonus??r.value.modifier)])],''):'';
  const roll=k==='dice'?'<div class="t-row">'+[4,6,8,10,12,20,30,100].map(n=>button('faces','d'+n,'small','data-n="'+n+'"')).join('')+'</div>':'';
  return `<div class="t-cols"><form data-calc id="world-edit" data-key="${live?esc(T.guard()):''}">
- ${liveUI.editorHead(k,id)}<div class="t-row">${library.link(k,'Browse 240 '+m.label.toLowerCase())}${k==='actor'?'<button type="button" data-library="limits">Species & vessels</button>':''}</div>${examples(k)}
+ ${liveUI.editorHead(k,id)}<div class="t-row">${library.link(k,'Browse 240 '+m.label.toLowerCase())}${k==='actor'?'<button type="button" data-library="limits">Species & vessels</button><button type="button" data-action="go" data-id="social">Link NPC ↗</button>':''}</div>${examples(k)}
  <div class="w-head"><h2>${esc(m.sheet)}</h2>${hint(m.summary)}${roll}${helper}</div>
  ${sections(k,d)}
  </form>
