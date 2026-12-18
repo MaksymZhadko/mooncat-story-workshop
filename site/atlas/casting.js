@@ -231,6 +231,10 @@ function sheets(c,b){
   'Cast History':[['Event','Skill at use','Skill ID','Turn','Minute','Ready minute','Spent EU','Delivered EU','Effect EU','Stamina','Trigger family','Evidence','Threshold','Proposed','Use XP','Victory XP','Charge split'],
    ...b.events.filter(e=>e.cast).slice(-9999).reverse().map(e=>{const v=e.cast;return [e.id,v.name,v.skill,e.engine?.turn,v.minute,v.ready,v.cost,v.delivered,v.effect,v.stamina,v.kind,v.count,v.threshold,v.candidate,v.xp,v.victory,JSON.stringify(v.demand)]})]
  };
+ if(b.sandboxes?.length)tables['Sandbox presets']=[['Scenario','Pool','Unit','EU per unit','Capacity','Opening','Reserve','Recovery','Requested EU'],...b.sandboxes.flatMap(s=>C.resources.map(k=>{
+  const p=s.pools[k];return [s.code,k,p.unit,p.rate,p.capacity,p.opening,p.reserve,p.recovery,p.request];
+ }))];
+ if(b.codex?.length)tables['World codex']=[['ID','Category','Name','Source','Recorded','Fields','Results'],...b.codex.map(x=>[x.id,x.kind,x.title,x.source,x.at,JSON.stringify(x.inputs),JSON.stringify(x.value)])];
  return tables;
 }
 const sheetNames=['Skill Registry','Actor & timeline','EU Pools','Build Queue','Effect Budget','Trigger Ledger','XP Rules','XP Ledger','Cast History'];

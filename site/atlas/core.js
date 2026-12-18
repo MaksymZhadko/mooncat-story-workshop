@@ -21,7 +21,7 @@ function createCampaign(input){
 }
 function createBranch(label,parent){
  const b={id:ident('BRN'),label:text(label||'Main timeline','Branch label',100),parent:parent?parent.id:null,revision:0,scene:ident('SCN'),pools:{qi:null,mana:null},messages:[],memories:[],events:[],usedBuilds:[],notes:'',created:new Date().toISOString()};
- if(parent){for(const k of ['pools','messages','memories','events','usedBuilds','notes'])b[k]=structuredClone(parent[k]);if(parent.game)b.game=structuredClone(parent.game);b.sourceRevision=parent.revision;}
+ if(parent){for(const k of ['pools','messages','memories','events','usedBuilds','notes'])b[k]=structuredClone(parent[k]);if(parent.sandboxes)b.sandboxes=structuredClone(parent.sandboxes);if(parent.codex)b.codex=structuredClone(parent.codex);if(parent.game)b.game=structuredClone(parent.game);b.sourceRevision=parent.revision;}
  return b;
 }
 function validateState(s){
@@ -47,6 +47,40 @@ function validateState(s){
    if(b.game!==undefined){
     Engine.validate(b.game);
     for(const skill of b.game.skills)if(skill.rule!==undefined)validateSkillRule(skill.rule);
+   }
+   if(b.sandboxes!==undefined){
+    if(!Array.isArray(b.sandboxes)||b.sandboxes.length>250)fail('Invalid pool presets');
+    const codes=new Set();
+    for(const saved of b.sandboxes){
+     if(!saved||typeof saved.code!=='string'||!/^[A-Za-z0-9_-]{1,32}$/.test(saved.code)||codes.has(saved.code))fail('Invalid pool preset');
+     codes.add(saved.code);
+     for(const k of resources){
+      const pool=saved.pools?.[k];
+      if(!text(pool?.unit,'Unit',160).trim())fail('Missing unit');
+      for(const n of ['rate','opening','capacity','reserve','recovery','request']){
+       if(pool[n]===''&&['rate','opening','capacity'].includes(n))continue;
+       finite(pool[n],n,n==='rate'?1e-9:0,n==='rate'?1e9:1e12);
+      }
+      if(pool.unit==='EU'&&pool.rate!==1)fail('EU must stay at 1 to 1');
+     }
+    }
+   }
+   if(b.codex!==undefined){
+    const ids=new Set();
+    if(!Array.isArray(b.codex)||b.codex.length>500)fail('Limit the world codex to 500 entries per timeline');
+    for(const r of b.codex){
+     if(!r||typeof r.id!=='string'||!/^(ACT|FCT)\d{6,70}$/.test(r.id)||ids.has(r.id)||!['actor','beast','monster','dice','herb','ailment','device','realm','myth'].includes(r.kind))fail('Invalid world record');
+     ids.add(r.id);
+     if(!text(r.title,'Record name',100).trim()||!text(r.source,'Record origin',500).trim())fail('Missing world record title or source');
+     text(r.at,'Record time',60);
+     for(const fields of [r.inputs,r.value]){
+      if(!fields||typeof fields!=='object'||Array.isArray(fields)||Object.keys(fields).length>64)fail('Invalid world fields');
+      for(const [key,v] of Object.entries(fields)){
+       if(!/^[a-zA-Z][a-zA-Z0-9]{0,45}$/.test(key)||['constructor','prototype'].includes(key))fail('Invalid world field');
+       if(typeof v==='number')finite(v,'World value',-1e18,1e18);else text(v,'World value',1200);
+      }
+     }
+    }
    }
    const scoped=new Set(),priorMemories=new Set();
    for(const key of ['messages','memories','events']){

@@ -4,15 +4,24 @@ const fs=require('node:fs'),X=require('../site/atlas/formulas.js');
 const load=file=>JSON.parse(fs.readFileSync(file,'utf8'));
 const data=C.rules(load(process.argv[2])),library=load(process.argv[3]),before=JSON.stringify(data);
 assert.equal(Object.keys(data).length,65);assert.equal(library.stories.length,18);
-const book=X.book(data);
+const W=require('../site/atlas/world-rules.js'),S=require('../site/atlas/world-stories.js');
+const extended=C.rules({...data,...W.cached});
+assert.equal(Object.keys(extended).length,75);
+for(const s of library.stories){
+ const sample=S.inspiration(s);
+ for(const k of Object.keys(W.models))W.evaluate(k,sample[k]);
+ const b=S.create(S.setup(s)).branches[0];assert.equal(b.codex.length,2);
+ for(const k of ['herb','device','monster','ailment'])E.resolve(b.game,W.action(k,sample[k]));
+}
+const book=X.book(extended);
 let formulas=0;
-for(const [sheet,rows] of Object.entries(data))rows.forEach((row,i)=>row.forEach((cell,j)=>{
+for(const [sheet,rows] of Object.entries(extended))rows.forEach((row,i)=>row.forEach((cell,j)=>{
  if(!cell.f)return;
  formulas++;
  const v=book.get(sheet,i,j);
  assert.ok(v===cell.v||cell.v!==''&&cell.v!=null&&Number.isFinite(v)&&Math.abs(v-Number(cell.v))<1e-8,sheet+' row '+(i+1)+', column '+(j+1));
 }));
-assert.equal(formulas,1391);
+assert.equal(formulas,1445);
 let actions=0,proposals=0,spends=0;
 function turn(c,b,id=9){
  const a=A.resolve(c,b,id,data),preview=A.resolve(c,b,id);

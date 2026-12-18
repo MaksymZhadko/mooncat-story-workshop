@@ -136,6 +136,36 @@ function exercise(){
   move('progression');section('records');ok($q('#studio-tool').textContent.includes('River ward'),'skill history');
   const loaded=AtlasCore.parseBackup(localStorage.getItem('atlas.studio.v3')).campaigns[0];
   ok(loaded.branches.find(x=>x.id===branchID).game.skills.at(-1).rule.resource==='build','saved linked skill');
+  move('energy');section('pools');width('nine pools');
+  ok(document.querySelectorAll('#pool-list button').length===9,'all energy pools');
+  const spirit=branch().pools.spirit;
+  click('[data-tool="choose-pool"][data-key="spirit"]');
+  input('#pool-unit','Motes');ok($q('#pool-rate').value===''&&$q('#to-builder').disabled,'no made-up rates');
+  input('#pool-rate',2);input('#pool-reserve',5);
+  ok(AtlasSandbox.totals().spirit===190,'native units');
+  click('[data-tool="pool-save"]');ok(branch().pools.spirit===spirit&&branch().sandboxes[0].pools.spirit.rate===2,'preset is separate');
+  click('#to-builder');ok($q('#aux').value==='10'&&$q('#auxSource').value==='Spirit','use a pool');
+  input('[data-pick="vessel"]','Relic');ok($q('#vessel').value==='Relic','vessel presets');
+  move('world');width('world builder');
+  for(const k of ['actor','beast','monster','herb','ailment','device','realm','myth','dice']){
+   section(k);width('world '+k);ok($q('#world-output .t-pair'),'live '+k);
+  }
+  click('[data-tool="roll"]');click('[data-tool="record"]');ok(branch().codex.at(-1).kind==='dice','log dice');
+  section('myth');input('#card-name','An old song');click('[data-tool="record"]');
+  ok(packet().includes('An old song'),'GM has myth');section('codex');width('private codex');
+  click('[data-tool="reopen"]');input('#card-name','Winter song');click('[data-tool="record"]');
+  ok(branch().codex.length===2&&branch().codex.at(-1).title==='Winter song','edit codex');
+  click('[data-sheet="Myth and worship"]');ok($q('#mx-title').textContent==='Myth and worship','world sheet');
+  click('#mx-scenario [data-world="myth"]');section('story');
+  input('#world-example','D20');click('[data-tool="template"]');width('template');
+  input('#scene-title','A new shore');click('[data-step="1"]');input('#actor-hair','Silver');width('appearance');
+  click('[data-step="2"]');input('#actor-strength',19);input('#scene-divine',4);width('resources');
+  click('[data-step="3"]');input('#myth-name','Bell tide');width('legend');
+  click('[data-step="4"]');width('review');click('[data-tool="create"]');
+  ok(campaign().title==='A new shore'&&branch().pools.divine===4&&branch().codex[0].inputs.hair==='Silver'&&branch().codex[1].title==='Bell tide','guided creation');
+  move('world');section('herb');click('[data-tool="apply"]');
+  ok(branch().game.items.length===1&&branch().game.items[0].qty===6,'world to GM');
+  section('monster');click('[data-tool="apply"]');ok(branch().game.foe?.hp===22,'encounter');
   document.body.textContent='ATLAS_BROWSER_PASS';
  }catch(e){document.body.textContent='ATLAS_BROWSER_FAIL '+e.message+' '+document.getElementById('toast')?.textContent}
 }

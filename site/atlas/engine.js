@@ -12,7 +12,7 @@ function label(s,max=100){
 }
 const types=['Weapon','Armor','Accessory','Healing','Cleanse','Material','Resource'];
 const powers=['Strike','Ward','Fury','Remedy'];
-const conditions=['Injury','Poison','Curse','Guard','Haste'];
+const conditions=['Injury','Poison','Curse','Disease','Guard','Haste'];
 const active=(g,k)=>g.effects.some(x=>x.name===k);
 const mood=f=>f.trust>=30?'Allied':f.trust<=-30?'Hostile':'Neutral';
 const level=g=>1+Math.floor(g.xp/100);
@@ -26,7 +26,7 @@ function validate(g){
  number(g.days,1,400);number(g.months,1,100);number(g.minute,0,1e12);
  number(g.maxHp,1,1e6);number(g.hp,0,g.maxHp);number(g.stamina,0,100);
  number(g.gold);number(g.xp);number(g.turn);number(g.next,1);
- for(const [key,cap] of [['items',500],['factions',30],['skills',100],['effects',5],['claims',5000]]){
+ for(const [key,cap] of [['items',500],['factions',30],['skills',100],['effects',conditions.length],['claims',5000]]){
   check(Array.isArray(g[key])&&g[key].length<=cap,'Invalid '+key+' collection');
  }
  check(g.factions.length,'Supply a faction');
@@ -75,6 +75,7 @@ function stats(g){
  if(active(g,'Guard'))armor+=5;
  if(active(g,'Curse'))attack=Math.floor(attack/2);
  if(active(g,'Injury'))attack-=2;
+ if(active(g,'Disease'))attack--;
  return {attack:Math.max(1,attack),armor,regen,weight:g.items.reduce((v,x)=>v+x.weight*x.qty,0)};
 }
 function advance(g,minutes,notes){
@@ -124,7 +125,7 @@ function resolve(input,a,cast){
  case 'use':{
   const x=item();check(x.qty>0,'No units left');
   if(x.kind==='Healing'){check(g.hp<g.maxHp&&x.power>0,'Healing would have no effect');out.push('I recover '+heal(x.power)+' HP with '+x.name+'.')}
-  else{check(x.kind==='Cleanse'&&g.effects.some(e=>conditions.slice(0,3).includes(e.name)),'Select a usable remedy');g.effects=g.effects.filter(e=>!conditions.slice(0,3).includes(e.name));out.push('I use '+x.name+'. Harmful conditions clear.')}
+  else{check(x.kind==='Cleanse'&&g.effects.some(e=>conditions.slice(0,4).includes(e.name)),'Select a usable remedy');g.effects=g.effects.filter(e=>!conditions.slice(0,4).includes(e.name));out.push('I use '+x.name+'. Harmful conditions clear.')}
   x.qty--;time=1;combat=!!g.foe;break}
  case 'faction':{
   const name=unique(g.factions);g.factions.push({id:g.next++,name,trust:a.trust,stock:a.stock,treasury:a.treasury,income:a.income});out.push(name+' enters the regional ledger.');break}

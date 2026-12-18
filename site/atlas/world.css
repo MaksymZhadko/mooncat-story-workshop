@@ -1,0 +1,61 @@
+/* World tools inherit Studio's spacing, button hierarchy and mobile preview. */
+.tool-world{--tone:#91dece;--wash:#173134;--edge:#345b5d;--groove:#304547;--focus:#d2fff6}
+.tool-world .t-tabs{gap:6px;border:0;align-items:stretch;margin-bottom:20px}
+.tool-world .t-tabs button{font-size:13px;flex:1 1 auto;border:1px solid #2d3642;background:#171c24;border-radius:9px;padding:9px 12px}
+.tool-world .t-tabs button[aria-pressed=true],.tool .w-steps button[aria-pressed=true]{background:var(--wash);color:var(--tone);border-color:var(--edge)}
+.tool-world .t-side,.tool-energy:has(.w-panel) .t-side{position:static}
+.tool-world :is(.t-cols>*,.t-grid>*,.t-card,.t-item,.w-source>*),.w-panel,.w-panel>*,.w-pool,.w-combo,.w-combo>div{min-width:0}
+.w-steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:0 0 18px;border-radius:14px;background:#151a22;padding:5px;gap:5px}
+.tool .w-steps button{background:transparent;border:1px solid transparent;color:var(--dim);font-size:13px;padding:9px 6px;white-space:normal}
+.w-wide{grid-column:1/-1}
+.tool-world textarea{width:100%;min-height:83px;resize:vertical;margin-top:6px;border:1px solid #373e4c;border-radius:8px;background:#11151d;color:#f1f3f7;font:inherit;font-size:14px;line-height:1.55;padding:10px 12px}
+.tool-world textarea:focus-visible{outline:2px solid var(--tone);outline-offset:2px}
+.tool .w-lines{white-space:pre-line}
+.tool .w-head>p,.tool .w-head>.t-row{margin-top:6px}
+.w-source,.w-caption{display:flex;align-items:end;flex-wrap:wrap;gap:8px 16px}
+.w-source label{flex:1 1 200px}
+.w-source select,.w-panel select,.tool-world input,.tool-world select{width:100%;max-width:100%;min-width:0;text-overflow:ellipsis}
+.w-caption{align-items:center;justify-content:space-between;color:var(--copy);font-size:13px}
+.tool .w-load{min-height:43px;align-self:end}
+.w-shelf{background:linear-gradient(115deg,#19272d,#171c24);border-color:#34474d}
+.w-trace>div,.w-act{border-top:1px solid #303944;margin-top:14px;padding-top:12px;font-size:13px}
+.w-trace code{white-space:normal;overflow-wrap:anywhere;display:block;margin:6px 0;color:var(--tone);font-size:12px}
+.w-entries{align-items:start}
+.w-entries .t-item{height:auto;margin:0;display:grid;gap:10px}
+.w-entries button{justify-self:start}
+.w-entries .t-pair{align-items:start;gap:10px;flex-wrap:wrap;overflow-wrap:anywhere}
+.w-entries .t-pair strong{max-width:100%;text-align:left;font-weight:520}
+.w-act button{margin-top:12px}
+.w-pools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.tool button.w-pool{display:grid;grid-template-columns:minmax(0,1fr);padding:13px;gap:5px;justify-content:stretch;background:#11151d;text-align:left;white-space:normal;overflow-wrap:anywhere}
+.tool button.w-pool[aria-pressed=true]{background:var(--wash);border-color:var(--tone)}
+.w-pool b{font-size:clamp(14px,1.3vw,18px);font-weight:650;font-variant-numeric:tabular-nums}
+.w-pool .t-bar{width:100%;height:4px;margin:4px 0}
+.w-pool span{color:var(--copy);font-size:13px}
+.w-pool[aria-pressed=true] span{color:var(--tone)}
+.tool .w-combo>div{display:flex;align-items:stretch}
+.tool .w-combo input{flex:1;width:100%;min-width:0;border-radius:8px 0 0 8px}
+.tool .w-combo select{width:40px;min-width:38px;text-align:center;background:#1c222d;appearance:none;cursor:pointer;border-radius:0 8px 8px 0;border-left:0;color:var(--tone);padding:8px 4px}
+.tool .w-combo select option{color:#eef2f7;text-align:left}
+.tool .w-combo select:hover{background:var(--wash)}
+#pool-result p,#world-output p{margin-top:12px}
+#pool-result .t-bar{margin:12px 0}
+.tool-world #world-output h2{margin-bottom:12px}
+.tool-world .t-pair{gap:14px}
+.tool-world .t-pair strong{max-width:70%;overflow-wrap:anywhere}
+@media(min-width:1150px) and (min-height:880px){
+ .tool-world .t-side,.tool-energy:has(.w-panel) .t-side{position:sticky;top:95px}
+}
+@media(max-width:680px){
+ .tool-world .t-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ .tool-world .t-tabs button{min-height:44px;white-space:normal;font-size:12px;padding:8px 4px}
+ .tool-world .t-tabs button:last-child{grid-column:span 2}
+ .w-steps{display:flex;flex-wrap:wrap;gap:3px;padding:3px}
+ .tool .w-steps button{flex:auto;font-size:12px;padding:7px}
+ .w-pools{gap:6px}
+ .tool button.w-pool{padding:10px 7px;font-size:12px}
+ .w-pool span,.w-pool small{font-size:11px}
+ .tool .w-source button{flex:1 0 auto}
+ .tool-world .t-pair strong{max-width:58%}
+}
+@media(max-width:380px){.w-pools{grid-template-columns:repeat(2,minmax(0,1fr))}}

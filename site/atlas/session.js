@@ -57,7 +57,7 @@ function encounter(g){
 }
 function combat(g){
  return grid(card('Encounter',encounter(g)),card('Conditions',entries(g.effects.map(e=>`<b>${e.name}</b> · ${e.until-g.minute} minutes left`),'No active conditions.')+
- form('condition','Apply condition',select('name','Effect',E.conditions)+num('minutes','Duration in minutes',60,1,525600)+source(),'Injury reduces attack by 2. Curse halves attack. Poison costs 2 HP at hourly boundaries. Guard adds 5 armor. Haste shortens new journeys by 25%.')));
+ form('condition','Apply condition',select('name','Effect',E.conditions)+num('minutes','Duration in minutes',60,1,525600)+source(),'Disease reduces attack by 1. Injury reduces attack by 2. Curse halves attack. Poison costs 2 HP at hourly boundaries. Guard adds 5 armor. Haste shortens new journeys by 25%.')));
 }
 function casts(g){
  return g.skills.length?window.AtlasCastUI.quick():'';

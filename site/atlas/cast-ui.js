@@ -160,6 +160,8 @@ function search(page=0){
    hint(r.note)+(demo?pair('Starting EU',demo.hero.qi+' Qi / '+demo.hero.mana+' Mana'):'')+
    (r.detail.length>125?'<details class="t-detail"><summary>Linked concepts</summary>'+hint(r.detail)+'</details>':hint(r.detail))+
    '<div class="t-row">'+(demo?button('demo','Open demo',i,'primary'):button('row','Original row',i))+
+   (demo?'<button data-world="story" data-code="'+esc(r.code)+'">Build story</button><button data-pool-story="'+esc(r.code)+'">EU pools</button>':
+    '<button data-world="story" data-reference="'+esc(r.title)+'" data-genre="'+esc(r.genre)+'">Build story</button>'+(r.category==='Reference'?'<button data-pool-story="'+esc(r.code)+'">EU pools</button>':''))+
    (campaign()&&r.category!=='Genre profile'?button('reference','Use as reference',i):'')+'</div></article>';
  }).join('')||hint('Try another title or clear the filters.');
 }
@@ -167,7 +169,7 @@ function dataPanel(){
  const b=branch();
  if(!b?.game)return live();
  return card('Campaign data',hint(campaign().title+' · '+b.label+' · '+b.game.turn+' turns. Current values come directly from this timeline. A dash means that a value is unknown or inapplicable. History lists the latest 9,999 entries.')+
-  '<div class="t-grid">'+select('gm-data-sheet','Campaign sheet',A.sheetNames)+field('gm-data-filter','Filter rows','Skill, source or event ID')+'</div>'+
+  '<div class="t-grid">'+select('gm-data-sheet','Campaign sheet',[...A.sheetNames,...(b.codex?.length?['World codex']:[]),...(b.sandboxes?.length?['Sandbox presets']:[])])+field('gm-data-filter','Filter rows','Skill, source or event ID')+'</div>'+
   '<div id="gm-data-body"></div><div class="t-row">'+button('export','Export campaign matrix')+button('live','Manage live skills')+'</div>'+
   hint('The JSON export contains readable private data. Keep it safe. Use a campaign checkpoint to restore play.'));
 }

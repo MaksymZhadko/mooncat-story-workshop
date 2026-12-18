@@ -13,19 +13,19 @@ const samples={
  'Spirit weave':{qi:0,mana:25,aux:15,auxSource:'Spirit',method:'Weaving',form:'Thread',mixEfficiency:.9,splitSpirit:15},
  'Workbook aura':{qi:30,mana:20,capacity:100,mode:'Aura',vessel:'Body',formEfficiency:.9,methodEfficiency:.95,destinationEfficiency:.9,mixEfficiency:.9}
 };
-const pick=(k,label,values)=>field(k,label,'Choose or type',defaults[k],100,`required list="choices-${k}"`)+`<datalist id="choices-${k}">${values.map(v=>`<option value="${esc(v)}"></option>`).join('')}</datalist>`;
+const pick=(k,label,values)=>`<div class="w-combo"><label for="${k}">${esc(label)}</label><div><input id="${k}" name="${k}" required maxlength="100" value="${esc(defaults[k])}" placeholder="Type a value"><select aria-label="Choose ${esc(label)}" data-pick="${k}">${UI.options([['','▾'],...values],'')}</select></div></div>`;
 const builder=()=>`<div class="t-cols"><form id="energy-form" data-draft data-calc>
  ${card('Energy sources',`<div class="t-grid t-source">${num('qi','Qi · EU',60)}${num('mana','Mana · EU',40)}
  ${select('auxSource','Extra source',['None',...C.auxiliary])}${num('aux','Extra · EU',0)}</div>
  <div class="t-samples"><small>Try a setup</small>${Object.keys(samples).map(k=>`<button type="button" data-tool="sample" data-key="${k}">${k}</button>`).join('')}</div>`,refs('EU Pools','Pool rules'))}
  ${card('Construction',`<div class="t-grid t-three">
- ${pick('element','Element',['None','Fire','Water','Earth','Air','Light','Dark','Shadow','Lightning','Ice','Metal','Wood','Void','Spirit'])}
- ${pick('form','Form',['Sphere','Flow','Blade','Barrier','Thread','Cloud','Network','Formless','Bolt'])}
- ${pick('method','Method',['Circulation','Compression','Projection','Weaving','Inscription','Resonance','Formation'])}
- ${field('vessel','Vessel','Name or ID','Core',100,'required')}${num('capacity','Capacity · EU',150,.000001)}
- ${pick('destination','Destination',['Self','Touch','Object','Target','Area','Linked vessel'])}
+ ${pick('element','Element',['None','Fire','Water','Earth','Air','Light','Dark','Shadow','Lightning','Ice','Metal','Wood','Void','Spirit','Wind','Blood','Space','Time','Poison','Life','Death','Holy','Chaos','Mind','Gravity','Sound','Dream','Rune'])}
+ ${pick('form','Form',['Sphere','Flow','Blade','Barrier','Thread','Cloud','Network','Formless','Bolt','Seal','Pulse','Wave','Field','Claw','Arrow','Beam','Ring','Mantle','Summon'])}
+ ${pick('method','Method',['Circulation','Compression','Projection','Weaving','Inscription','Resonance','Formation','Infusion','Cultivation','Invocation','Contract','Channeling','Enchanting','Synchronization'])}
+ ${pick('vessel','Vessel',['Core','Body','Dantian','Meridians','Mana circle','Spirit vessel','Soul','Relic','Weapon','Talisman','Focus','Battery','Implant','Array'])}${num('capacity','Capacity · EU',150,.000001)}
+ ${pick('destination','Destination',['Self','Touch','Object','Target','Area','Linked vessel','Companion','Party','Weapon','Terrain','Device','Spirit'])}
  ${select('mode','Manifestation',['Cast','Aura'])}${num('turns','Duration · ticks',3,1,1e6,1)}${num('upkeep','EU per tick',2,.000001)}
- </div>${hint('Type your own element, form, destination or method. Enter None to skip elemental conversion.')}`,refs('Build Queue','Build rules'))}
+ </div>${hint('Use the arrows to choose a value or type your own. None skips elemental conversion.')}`,refs('Build Queue','Build rules'))}
  ${card('Energy retained',`<div class="t-grid">${factors.map(([k,label,v])=>`<div class="t-slider"><label for="${k}">${label}<span id="tag-${k}"></span></label><div><input type="range" aria-label="${label} slider" data-slide="${k}" min="0" max="1" step=".01" value="${v}"><input id="${k}" name="${k}" type="number" required min="0" max="1" step="any" value="${v}"></div></div>`).join('')}</div>
  <details class="t-detail"><summary>Estimate elemental retention</summary><div class="t-grid t-three">${num('affinity','Affinity',1,0,1)}${num('mastery','Mastery',1,0,1)}${num('environment','Environment',1,0,1)}</div><button class="small" type="button" data-tool="affinity">Apply product to element</button></details>`,'<small>0 = lost · 1 = retained</small>')}
  ${card('Split the effect budget',`<div class="t-grid t-three">${C.disciplines.map(k=>num('split'+k,k+' · EU',0)).join('')}</div>
@@ -69,10 +69,9 @@ function preview(){
   $('add-energy').disabled=false;UI.summary('Effect budget',units(r.effect));
  }catch(e){box.innerHTML=hint(e.message,true);$('add-energy').disabled=true;UI.summary('Check the build','Review')}
 }
-const poolKey=(k,t)=>t==='opening'?'pool'+name(k):k+'_'+t;
-const poolInputs=k=>`<div class="t-pool"><b>${name(k)}</b><div class="t-grid t-four">${['capacity','opening','reserve','recovery'].map((t,i)=>num(poolKey(k,t),name(t),i<2?100:0,0,1e12)).join('')}</div><small id="sum-${k}"></small></div>`;
+const sandbox=window.AtlasSandbox;
 function batch(){
- const keys=C.resources.filter(k=>['qi','mana'].includes(k)||queue.some(x=>x.aux&&x.auxSource.toLowerCase()===k));
+ const keys=C.resources;
  const {mixed,systems}=F.access(queue,{});
  const b=branch();
  return `<div class="t-cols"><div>${card('Queued constructions',`<div id="queue-list">${queue.map((x,i)=>{
@@ -82,26 +81,17 @@ function batch(){
   <div class="t-samples"><button data-tool="reuse" data-i="${i}">Copy to builder</button><button data-tool="remove" data-i="${i}">Remove</button><button data-tool="inspect" data-i="${i}">Details</button></div></article>`
  }).join('')||hint('Add a construction from the builder to check simultaneous costs.')}
  </div><button class="t-link" data-section="builder">${icon('plus')} New construction</button>`,`<small>${queue.length} / 100</small>`)}
- ${card('Sandbox pools',`<form data-draft id="sandbox-pools">${keys.map(poolInputs).join('')}</form>${hint('Available EU is opening plus recovery, capped at capacity, minus any prior reserve.')}<div id="budget-result" role="status"></div>`,refs('EU Pools'))}</div>
+ ${card('Sandbox pools',`${sandbox.compact()}<div id="budget-result" role="status"></div>`,refs('EU Pools'))}</div>
  <aside class="t-side">${card('Campaign balances',b?`<p>${esc(campaign().title)} · ${esc(b.label)}</p>${keys.map(k=>pair(name(k),b.pools[k]==null?'Unknown':units(b.pools[k]))).join('')}<button class="t-link" data-action="pools">${icon('tune')} Record balances</button><div id="campaign-budget"></div>`:hint('Open a campaign to record verified balances or commit costs.'),b?'':'<button data-action="go" data-id="library" class="small">My campaigns</button>')}
  ${b&&queue.length?card('Review costs',`<p>${esc(systems.join(' · '))}</p><form id="permissions" data-calc>
  ${check('world','These systems exist in this world')}${check('actor','This actor has access')}${check('prereq','Prerequisites are met')}${check('verified','All techniques are verified')}${mixed?check('mix','Mixing these sources is permitted'):''}
  ${field('source','Evidence or GM ruling','Event or source','',500,'required')}<div id="commit-check" role="status"></div><button class="primary t-full" id="commit-batch" disabled>Commit costs</button></form>`,refs('World Access')):''}</aside></div>`;
 }
 function batchResults(){
- if(!$('sandbox-pools'))return;
- const pools={},values=read('sandbox-pools');let invalid='';
- for(const k of C.resources){
-  if(!$('sum-'+k))continue;
-  const out=$('sum-'+k);
-  try{
-   pools[k]=F.pool(Object.fromEntries(['capacity','opening','reserve','recovery'].map(t=>[t,values[poolKey(k,t)]])));
-   out.textContent=units(pools[k])+' available';out.className='t-success';
-  }catch(e){invalid=e.message;out.textContent=invalid;out.className='t-warn'}
- }
- if(!queue.length)return;
+ if(!$('budget-result')||!queue.length)return;
+ const pools=sandbox.totals();
  const summary=r=>pair('Total effect budget',units(r.effect))+pair('Allocated to effects',units(r.allocated))+Object.entries(r.demand).filter(([,n])=>n).map(([k,n])=>pair(name(k)+' after spending '+fmt(n),units(r.remaining[k]))).join('');
- try{if(invalid)throw Error(invalid);$('budget-result').innerHTML='<b class="t-success">Sandbox budget fits</b>'+summary(C.budget(queue,pools))}
+ try{$('budget-result').innerHTML='<b class="t-success">Sandbox budget fits</b>'+summary(C.budget(queue,pools))}
  catch(e){$('budget-result').innerHTML=hint(e.message,true)}
  const b=branch();if(!b)return;
  const ready=$('commit-batch');ready.disabled=true;
@@ -158,16 +148,24 @@ document.addEventListener('submit',e=>{
   b.events.push({id:C.ident('EVT'),source,at:new Date().toISOString(),status:'confirmed',text:'Balances recorded · '+Object.entries(balances).map(([k,v])=>name(k)+' '+fmt(v)).join(' · '),balances,prior});
  }))closeDialog();
 });
-window.AtlasEnergy={construction,loadBuild};
+function fromPool(k,n){
+ const extra=!['qi','mana'].includes(k);
+ loadBuild({...defaults,qi:k==='qi'?n:0,mana:k==='mana'?n:0,auxSource:extra?name(k):'None',aux:extra?n:0,
+ capacity:Math.max(n,150),vessel:'Core',mode:'Cast',turns:0,upkeep:0,effects:[]});
+}
+window.AtlasEnergy={construction,loadBuild,fromPool};
 const ui=views.energy={section:'builder',
- mount(){preview();batchResults()},
+ mount(){if(ui.section==='pools')return sandbox.mount();preview();batchResults()},
  input(el,type){
+  if(ui.section==='pools')return sandbox.input(el,type);
+  if(el.dataset.pick&&el.value){$(el.dataset.pick).value=el.value;el.value=''}
   if(type!=='input'&&el.tagName!=='SELECT')return;
   if(el.dataset.slide)$(el.dataset.slide).value=el.value;
   preview();batchResults();
  },
  submit(f){if(f.id==='energy-form')add();if(f.id==='permissions')commit()},
  click(action,el){
+  if(ui.section==='pools'||action==='choose-pool')return sandbox.click(action,el);
   const x=queue[Number(el.dataset.i)];
   if(action==='sample'||action==='reset'){
    $('energy-form').reset();assign($('energy-form'),{...defaults,...samples[el.dataset.key]});preview();
@@ -186,5 +184,5 @@ const ui=views.energy={section:'builder',
    openDialog(x.mode+' · '+x.form,`<div class="tool">${pair('Vessel',x.vessel+' · '+units(x.capacity))}${pair('Method',x.method)}${pair('Element',x.element)}${pair('Input',units(r.input))}${r.stages.map(s=>pair(s.name,s.skipped?'Skipped':fmt(s.retain*100)+'%')).join('')}${pair('Upkeep',units(r.upkeep))}${x.effects.filter(e=>e.eu).map(e=>pair(e.kind,units(e.eu))).join('')}${pair('Unassigned',units(r.unassigned))}</div>`);
   }
  }};
-window.energyView=()=>tabs('energy','Energy laboratory',`<span id="energy-count">${queue.length} queued</span>${refs('Casting','Casting rules')}`,[['builder','Builder'],['batch','Queue & pools'],['skills','Skill costs'],['history','Ledger']],ui.section,({builder,batch,skills:window.AtlasCastUI.live,history})[ui.section]());
+window.energyView=()=>tabs('energy','Energy laboratory',`<span id="energy-count">${queue.length} queued</span>${refs('Casting','Casting rules')}`,[['builder','Builder'],['pools','Sandbox pools'],['batch','Queue & pools'],['skills','Skill costs'],['history','Ledger']],ui.section,({builder,pools:sandbox.view,batch,skills:window.AtlasCastUI.live,history})[ui.section]());
 })();

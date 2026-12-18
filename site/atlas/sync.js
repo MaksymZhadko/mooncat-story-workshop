@@ -70,7 +70,7 @@ function persist(data,old){
 function lock(){
  if(locked)return;
  locked=true;clearTimeout(timer);clearTimeout(toastTimer);
- state.campaigns.length=0;state.selected=null;queue=[];model?.tracks.clear();
+ state.campaigns.length=0;state.selected=null;queue=[];model?.tracks.clear();window.AtlasSandbox?.reset();window.AtlasWorldUI?.reset();window.AtlasUI?.drafts.clear();
  // Remove rendered data immediately on session change, including any open dialog.
  document.body.replaceChildren();
  const node=document.createElement('main');

@@ -125,7 +125,7 @@ function guide(){
  card('/atlas · Launch menu','<ol><li>Continue a verified save through My campaigns.</li><li>Start a new campaign or copy a test run.</li><li>Import or reconcile a prior session.</li><li>Set up the character and world.</li><li>Review saves, anchors and continuity.</li><li>Set rules, tone and narration.</li></ol>')+
  card('Sources and scope',para('Eight manhwa and eight manga from the ATLAS reading catalog inspired original scenarios. The other two explore party decisions and cyberpunk. Open Wiki for each reference.')+para('Setting and field references include the Andefan world guide, Sapiens Codex, Universal Materials, Grand Botanical Codex, Murim Wulin database and ATLAS rules matrix. New locations, people, clues and events are fictional examples. No historical campaign was loaded.'));
 }
-const pages={'Play':play,'Party':party,'Wiki':wiki,'GM prep':gm,'Order':orderView,'Test matrix':matrix,'Guide':guide};
+const pages={'Play':play,'Party':party,'Wiki':wiki,'World':s=>window.AtlasWorldUI.storyPanel(s),'GM prep':gm,'Order':orderView,'Test matrix':matrix,'Guide':guide};
 window.labView=()=>{
  const s=source(current);
  return '<div id="lx"><div class="lx-top"><div><div class="lx-kicker">ATLAS / Crossroads</div><h2>Test Lab</h2></div><div class="lx-controls">'+action('all','Export all starters','small')+action('guide','How to play','small')+'</div></div>'+

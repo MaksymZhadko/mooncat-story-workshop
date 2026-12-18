@@ -5,6 +5,9 @@ const C=require('../site/atlas/core.js'),bundle=require('../tools/build-member.c
 const chrome=process.env.CHROME_BIN||['/usr/bin/google-chrome','/usr/bin/chromium','/usr/bin/chromium-browser'].find(file=>fs.existsSync(file)&&cp.spawnSync(file,['--version']).status===0);
 const origin='https://atlas-crossroads.diperegames.workers.dev';
 const seed=C.createCampaign({title:'Legacy campaign',age:23}),branch=C.createBranch('Main');
+const W=require('../site/atlas/world-rules.js');
+W.save(branch,'myth',W.defaults('myth'),'Fixture');
+branch.sandboxes=[{code:'studio',pools:Object.fromEntries(C.resources.map(k=>[k,{...W.defaults('unit'),unit:'EU'}]))}];
 seed.activeBranch=branch.id;seed.branches=[branch];
 const initial={...C.blank(),selected:seed.id,campaigns:[seed]};
 test('Member build contains no account credentials or offline backup',()=>{
@@ -34,6 +37,7 @@ async function exercise(step){
   }
   check(items().length===1&&items()[0].title==='Legacy campaign','unexpected account data');
   check(localStorage.getItem('atlas.studio.member.71.v3')===null,'legacy member data retained');
+  check(items()[0].branches[0].codex[0].kind==='myth'&&items()[0].branches[0].sandboxes[0].pools.spirit.opening===90,'world records dropped in sync');
   if(step==='/old'){
    check(localStorage.getItem('atlas.studio.v3')==='guest','guest key changed');
    check(localStorage.getItem('atlas.studio.member.72.v3')===null,'other key changed');
@@ -98,7 +102,7 @@ test('Two browser profiles, a member migration, offline recovery, shared device 
  };
  try{
   db.exec("INSERT INTO app VALUES(1,'fixture','unused')");
-  db.prepare('INSERT INTO releases VALUES(?,?)').run('studio36',zlib.gzipSync(bundle({})).toString('base64'));
+  db.prepare('INSERT INTO releases VALUES(?,?)').run('studio37',zlib.gzipSync(bundle({})).toString('base64'));
   for(const id of [71,72])db.prepare('INSERT INTO members VALUES(?,?,?,?)').run(id,'fixture'+id,'approved',0);
   for(const token of ['71','72','73'])db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(createHash('sha256').update(token).digest('base64url'),token==='72'?72:71,Math.floor(Date.now()/1000)+3600);
   await new Promise(r=>server.listen(0,'127.0.0.1',r));serverURL='http://127.0.0.1:'+server.address().port;

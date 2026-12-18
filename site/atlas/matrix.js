@@ -2,7 +2,9 @@
 (function(){
 'use strict';
 const UI=window.AtlasUI,{F,views,icon,select,check,options,hint,tabs}=UI,Calc=window.AtlasFormulas;
+const W=window.AtlasWorldRules;
 const groups={
+ 'World sandbox':Object.keys(W.cached).join('|'),
  'Start here':'Start|Overview|Model Contract|Parameters|Genre Profiles|World Access',
  'Energy & elements':'Casting|Energy|Elements|EU Pools|Build Queue|Effect Budget|Energy Allocation|Extension Template',
  'Skills & growth':'Skill Registry|Trigger Engine|Trigger Ledger|XP Progression|XP Ledger|Professions|Training Study|Cultivation|Realm Paths',
@@ -35,14 +37,14 @@ const demo={
 const starter=Object.fromEntries(Object.entries(demo).map(([n,rows])=>[n,rows.map(row=>row.map(v=>typeof v==='string'&&v.startsWith('=')?{v:null,f:v}:{v,f:''}))]));
 const initial=Calc.book(starter);
 for(const [n,rows] of Object.entries(starter))rows.forEach((row,i)=>row.forEach((c,j)=>{if(c.f)c.v=initial.get(n,i,j)}));
-let data,book,list,groupsByName,formulaCount,group='',global=true,onlyFx=false,layout='reader',limit=12,facet=-1,filterValue='',matches=[],dialogRow;
+let origin,data,book,list,groupsByName,formulaCount,group='',global=true,onlyFx=false,layout='reader',limit=12,facet=-1,filterValue='',matches=[],dialogRow;
 const text=v=>v==null||v===''?'—':typeof v==='number'?fmt(v):String(v);
 const current=()=>list.find(x=>x.name===sheet);
 const reset=()=>{views.rules.section='reference';data=null;group='';sheet='';page=0;query='';facet=-1;filterValue='';onlyFx=showFormulas=false;global=true;layout='reader'};
 function setup(){
  const source=Object.keys(rules).length?rules:starter;
- if(source!==data){
-  data=source;book=Calc.book(data);list=F.index(data);
+ if(source!==origin||!data){
+  origin=source;data={...source,...Object.fromEntries(Object.entries(W.cached).filter(([k])=>!Object.hasOwn(source,k)))};book=Calc.book(data);list=F.index(data);
   formulaCount=list.reduce((a,s)=>a+s.total,0);
   groupsByName=new Map();
   for(const s of list){
@@ -87,17 +89,17 @@ function facets(){
  ${selected?select('mx-value',selected.title,[['','All values'],...[...selected.unique].sort()],filterValue):''}`;
 }
 function sourceLine(){
- const guide=data===starter;
+ const guide=origin===starter;
  return `<div class="t-row mx-files">
- ${guide?'<a href="https://atlas-crossroads.diperegames.workers.dev/play#rules">Open all 65 sheets with GitHub ↗</a>':''}
+ ${guide?'<a href="https://atlas-crossroads.diperegames.workers.dev/play#rules">Open all 75 sheets with GitHub ↗</a>':''}
  <button data-action="import-rules">Import JSON</button>
  <button data-tool="export">Export matrix</button>
- ${data!==builtInMatrix&&!guide?'<button data-tool="restore">Use original reference</button>':''}
+ ${origin!==builtInMatrix&&!guide?'<button data-tool="restore">Use original reference</button>':''}
  ${$('workbook-data').textContent.trim()!=='null'?'<button data-action="workbook">Download Excel</button>':''}</div>`;
 }
 function view(){
  if(views.rules.section!=='reference')return window.AtlasCastUI.matrix(views.rules.section);
- setup();const badge=data===starter?'Public starter':data===builtInMatrix?'Member workbook':'Local import';
+ setup();const badge=origin===starter?'Public starter':origin===builtInMatrix?'Member workbook':'Local import';
  return tabs('rules','Rules matrix',`<span>${badge}</span><span>${fmt(list.length)} sheets · ${fmt(formulaCount)} formulas</span>`,window.AtlasCastUI.panels,'reference',
  `<div class="mx-toolbar"><label class="mx-search">${icon('search')}<input type="search" id="rule-query" aria-label="Search rules" placeholder="Search a factor, source or formula…" value="${esc(query)}"></label>
  ${select('mx-scope','Search in',[['all','All worksheets'],['one','Selected sheet']],global?'all':'one')}
@@ -141,7 +143,7 @@ function line(r,idx,multi){
  <div class="mx-end">${j>=0?`<small>${esc(shorten(r.labels[j],36))}</small><b class="${marked(r,j)?'t-changed':''}">${esc(shorten(value(r,j),55))}</b>`:''}
  ${rowButton(idx,'Details ↗')}</div></article>`;
 }
-const profiles={'Coverage Matrix':[3,7,4],'Power Ontology':[2,6,4],'World Index':[3,5,2],'Formula Index':[1,3,2],'References':[1,3,5],'Skill Registry':[0,5,4],'XP Ledger':[0,2,10],'Trigger Ledger':[1,2,11],'Build Queue':[0,8,25],'Effect Budget':[2,1,8],'World Access':[0,5,4],'Model Contract':[1,2,0],'Balance Tests':[0,5,3],'Event Records':[0,5,14]};
+const profiles={...Object.fromEntries(Object.keys(W.cached).map(n=>[n,[0,3,1]])),'Coverage Matrix':[3,7,4],'Power Ontology':[2,6,4],'World Index':[3,5,2],'Formula Index':[1,3,2],'References':[1,3,5],'Skill Registry':[0,5,4],'XP Ledger':[0,2,10],'Trigger Ledger':[1,2,11],'Build Queue':[0,8,25],'Effect Budget':[2,1,8],'World Access':[0,5,4],'Model Contract':[1,2,0],'Balance Tests':[0,5,3],'Event Records':[0,5,14]};
 function table(rows,start,multi){
  const blocks=[];
  for(const [idx,r] of rows.entries()){
@@ -160,6 +162,8 @@ function draw(){
  $('rule-summary').textContent=fmt(matches.length)+' rows · '+(multi?new Set(matches.map(r=>r.name)).size+' sheets':fmt(current().total)+' formulas in sheet');
  $('mx-scenario').innerHTML=book.size?`<b>What-if · ${book.size} edited cells</b><button class="t-link" data-tool="changes">Review changes</button><button class="t-link" data-tool="undo">Reset all</button>`:
  `<span>${current().total?'Open a row to test different inputs.':'Open a row to read every field.'}</span>${multi?'':('<button class="t-link" data-tool="about">Sheet info</button>')}`;
+ const tool=Object.keys(W.models).find(k=>W.models[k].sheet===sheet);
+ if(tool&&!multi)$('mx-scenario').innerHTML+='<button class="t-link" data-world="'+tool+'">Open '+esc(W.models[tool].label)+' ↗</button>';
  $('mx-results').innerHTML=!rows.length?hint('No matching rows. Clear the filters or search all worksheets.'):layout==='reader'?rows.map((r,i)=>line(r,start+i,multi)).join(''):table(rows,start,multi);
  $('rule-page').textContent=`${page+1} / ${pages}`;$('mx-prev').disabled=!page;$('mx-next').disabled=page>=pages-1;
 }
