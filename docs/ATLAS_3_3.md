@@ -1,5 +1,7 @@
 # ATLAS 3.3 · Crossroads
 
+The storage and deployment details below describe the 3.3 release. For current member saves, see [ATLAS 3.4](ATLAS_3_4.md).
+
 [Play the public demos](https://maksymzhadko.github.io/mooncat-story-workshop/atlas/#lab) · [Sign in and request the member edition](https://atlas-crossroads.diperegames.workers.dev/)
 
 ## Try a story

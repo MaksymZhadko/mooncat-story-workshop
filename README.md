@@ -1,8 +1,10 @@
 # Moon Cat Story Workshop
 
+[My campaigns · ATLAS 3.4](https://atlas-crossroads.diperegames.workers.dev/play#library) · [Cloud save guide](docs/ATLAS_3_4.md)
+
 [Play Crossroads](https://maksymzhadko.github.io/mooncat-story-workshop/atlas/#lab) · [Member accounts](https://atlas-crossroads.diperegames.workers.dev/) · [Release notes and instructions](docs/ATLAS_3_3.md)
 
-[Open ATLAS Studio 3.3](https://maksymzhadko.github.io/mooncat-story-workshop/atlas/) · [GM, campaign and reconciliation guide](docs/ATLAS_3_2.md)
+[Open public ATLAS Studio 3.4](https://maksymzhadko.github.io/mooncat-story-workshop/atlas/) · [GM, campaign and reconciliation guide](docs/ATLAS_3_2.md)
 
 [Open the live workshop](https://maksymzhadko.github.io/mooncat-story-workshop/)
 
@@ -10,7 +12,9 @@ A local-first workshop for continuity, campaign memories, resources, narrative t
 
 ## Start now
 
-Open the published workshop, then choose **New story** or **Import workshop JSON**. If you have the personal download package, import `private/audit.json` locally. The separate personal HTML contains private data and must not be published. Use **Save on this device** explicitly, then **Export private backup** after important edits. Imported files are not uploaded. Member sign-in is optional. There is no automatic cloud sync or connected AI generation service.
+For cross-device play, open **My campaigns** on your original browser, sign in with GitHub and wait for **Synced**. Use that same approved account on each device. Public and offline Studio campaigns can be exported and imported once in the member edition.
+
+For the separate local workshop, open the published workshop, then choose **New story** or **Import workshop JSON**. If you have the personal download package, import `private/audit.json` locally. The separate personal HTML contains private data and must not be published. Use **Save on this device** explicitly, then **Export private backup** after important edits. Local workshop files stay in the browser. Only approved member Studio campaigns sync. There is no connected AI generation service.
 
 Private packages may include a workbook and audit JSON. Review coverage is stated per session. Blank review fields do not mean a story passed.
 

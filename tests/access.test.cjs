@@ -1,20 +1,10 @@
 'use strict';
-const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),zlib=require('node:zlib');
+const test=require('node:test'),assert=require('node:assert/strict'),zlib=require('node:zlib');
 const origin='https://atlas-crossroads.diperegames.workers.dev';
-const root=path.resolve(__dirname,'../server');
-const {DatabaseSync}=require('node:sqlite');
-function setup(){
- const db=new DatabaseSync(':memory:');db.exec(fs.readFileSync(root+'/schema.sql','utf8'));
- const DB={prepare(sql){
-  const stmt=db.prepare(sql);let a=[];
-  return {bind(...v){a=v;return this},first:()=>stmt.get(...a),all:()=>({results:stmt.all(...a)}),run:()=>stmt.run(...a)};
- },batch:items=>items.map(x=>x.run())};
- const env={DB,APP_WRAP_KEY:Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64')};
- return {db,env};
-}
+const setup=require('./worker-fixture.cjs');
 test('GitHub registration, authenticated session, request, owner approval, expiry and revocation',async()=>{
  const worker=(await import('../server/worker.mjs')).default;
- const {db,env}=setup();
+ const {db,env,saves}=setup();
  const real=global.fetch;let actor=71;
  global.fetch=async(url,o)=>{
   if(String(url).includes('app-manifests/'))return Response.json({owner:{id:actor},client_id:'test-client',external_url:origin+'/',client_secret:'not-a-real-credential'});
@@ -60,18 +50,68 @@ test('GitHub registration, authenticated session, request, owner approval, expir
   assert.equal((await submit(user,'/approve',71)).status,403);
   assert.equal((await call('/matrix.json',user)).status,403);
   assert.equal((await submit(owner,'/approve',71)).status,303);
-  const testBody="<script>const key='atlas.studio.v3'</script>";
-  db.prepare('INSERT INTO releases VALUES(?,?)').run('studio',zlib.gzipSync(testBody).toString('base64'));
+  const testBody="<body><script>const key='atlas.studio.v3'</script></body>";
+  db.prepare('INSERT INTO releases VALUES(?,?)').run('studio34',zlib.gzipSync(testBody).toString('base64'));
   const member=await call('/play',user);assert.equal(member.status,200);
   const html=await member.text();assert.match(html,/atlas.studio.member.71.v3/);assert.match(html,/nonce=/);
   assert.ok(!member.headers.has('Access-Control-Allow-Origin'));
   assert.match(member.headers.get('Cache-Control'),/no-store/);
+  // A real SQLite database behind the D1 interface. Same campaign ID for both accounts.
+  const C=require('../site/atlas/core.js');
+  const config=async c=>JSON.parse((await(await call('/play',c)).text()).match(/<script id="atlas-account" type="application\/json">([^<]+)<\/script>/)[1]);
+  const sync=(c,cfg,op,body={},extra={})=>call('/api/saves/'+op,c,{method:'POST',headers:{Origin:origin,'Content-type':'application/json','X-Atlas-Proof':cfg.proof,...extra},body:JSON.stringify(body)});
+  const U=await config(user),O=await config(owner);
+  assert.notEqual(U.cacheKey,O.cacheKey);assert.notEqual(U.proof,O.proof);
+  const record=C.createCampaign({title:'A private playtest',name:'Lin',age:26});
+  const b=C.createBranch('Main');record.branches=[b];record.activeBranch=b.id;
+  const id=record.id,put={campaign:record,base:0};
+  assert.equal((await sync('',U,'list')).status,401);
+  assert.equal((await sync(owner,U,'write',put)).status,403);
+  assert.equal((await sync(user,U,'write',put,{Origin:'https://example.org'})).status,403);
+  assert.equal((await sync(user,U,'write',{...put,owner:O.id})).status,400);
+  assert.equal((await sync(user,U,'write',{campaign:{id},base:0})).status,400);
+  assert.equal((await sync(user,U,'write',{campaign:record,base:-1})).status,400);
+  assert.equal((await sync(user,U,'read',{id:'../bad'})).status,400);
+  assert.equal((await sync(user,U,'write',{...put,campaign:{...record,activeBranch:'BRN123456'}})).status,400);
+  assert.equal((await call('/api/saves/list',user)).status,405);
+  const save=await sync(user,U,'write',put);assert.equal(save.status,200);assert.equal((await save.json()).revision,1);
+  assert.equal((await (await sync(user,U,'write',put)).json()).revision,1);
+  assert.equal((await sync(owner,O,'read',{id})).status,404);
+  assert.deepEqual((await(await sync(owner,O,'list')).json()).saves,[]);
+  assert.equal((await sync(owner,O,'read',{id,owner:U.id})).status,400);
+  assert.equal((await sync(owner,O,'write',{...put,campaign:{...record,title:'Separate owner save'}})).status,200);
+  const user2=await sign(71),U2=await config(user2);assert.equal(U2.cacheKey,U.cacheKey);assert.notEqual(U2.proof,U.proof);
+  const restored=await sync(user2,U2,'read',{id});assert.equal(restored.status,200);
+  assert.deepEqual((await restored.json()).campaign,record);
+  assert.match(restored.headers.get('Cache-Control'),/no-store/);
+  assert.equal((await sync(user2,U,'write',put)).status,403);
+  assert.equal((await sync(user2,U2,'write',{base:1,campaign:{...record,title:'Tablet'}})).status,200);
+  assert.equal((await sync(user,U,'write',{base:1,campaign:{...record,title:'Stale laptop'}})).status,409);
+  assert.equal((await(await sync(user,U,'read',{id})).json()).campaign.title,'Tablet');
+  assert.equal((await(await sync(owner,O,'read',{id})).json()).campaign.title,'Separate owner save');
+  const first=saves.prepare('SELECT payload FROM campaign_chunks WHERE owner=?').get(U.id);
+  assert.ok(!first.payload.includes('Tablet'));
+  const big=structuredClone(record);for(let i=0;i<45;i++)big.branches[0].messages.push({id:C.ident('MSG'),role:'player',status:'attempt',text:require('node:crypto').randomBytes(12000).toString('base64')});
+  const bigResult=await sync(user,U,'write',{base:2,campaign:big});assert.equal(bigResult.status,200);
+  assert.ok(saves.prepare('SELECT count(*) AS n FROM campaign_chunks WHERE owner=?').get(U.id).n>1);
+  assert.deepEqual((await(await sync(user2,U2,'read',{id})).json()).campaign,big);
+  assert.equal((await sync(user,U,'write',{base:3,campaign:record})).status,200);
+  assert.equal(saves.prepare('SELECT count(*) AS n FROM campaign_chunks WHERE owner=?').get(U.id).n,1);
+  const concurrent=await Promise.all(['A','B'].map(title=>sync(user,U,'write',{base:4,campaign:{...record,title}})));
+  assert.deepEqual(concurrent.map(r=>r.status).sort(),[200,409]);
+  const pending=await sign(72);assert.equal((await sync(pending,U,'list')).status,403);
+  assert.equal((await submit(pending,'/request')).status,303);assert.equal((await sync(pending,O,'read',{id})).status,403);
+  assert.equal((await submit(owner,'/deny',72)).status,303);assert.equal((await sync(pending,O,'write',put)).status,403);
+  saves.prepare('UPDATE campaign_chunks SET payload=? WHERE owner=? AND campaign=?').run(first.payload,U.id,id);
+  assert.equal((await sync(user2,U2,'read',{id})).status,503);
   assert.equal((await submit(owner,'/revoke',71)).status,303);
+  assert.equal((await sync(user2,U2,'read',{id})).status,401);
+  assert.equal((await sync(user,U,'write',put)).status,401);
   assert.equal((await call('/play',user)).status,401);
   assert.equal((await call('/play',await sign(71))).status,403);
   db.exec('UPDATE sessions SET expires=0');
   assert.equal((await call('/play',owner)).status,401);
   const again=await sign(112210705);
   assert.equal((await submit(again,'/logout')).status,303);assert.equal((await call('/play',again)).status,401);
- }finally{global.fetch=real;db.close()}
+ }finally{global.fetch=real;db.close();saves.close()}
 });

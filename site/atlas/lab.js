@@ -160,7 +160,7 @@ document.addEventListener('click',ev=>{
   if(k==='reset'){if(!confirm('Restart just this demo? Its unsaved choices and character edits will be cleared.'))return;runs[current]=X.blank(s)}
   if(k==='copy'){
    const c=X.campaign(s,run(s));
-   if(!confirm('Create a separate Studio campaign from this run? It will be saved on this device.'))return;
+   if(!confirm(window.AtlasCloud?'Create a separate campaign and sync it to @'+window.AtlasCloud.login+'?':'Create a separate Studio campaign from this run? It will be saved on this device.'))return;
    if(write(()=>{state.campaigns.push(c);state.selected=c.id})){queue=[];go('play');toast('New campaign created from this run.')}
    return;
   }

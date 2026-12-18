@@ -9,3 +9,14 @@
 .rail{overflow-y:auto}.r-session{overflow-wrap:anywhere}.r-session .card,.r-session .form-grid>*{min-width:0}.r-clock{color:var(--muted);font-variant-numeric:tabular-nums}.r-stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:18px 0}.r-stats .kpi strong{font-size:19px}.r-form{margin:18px 0}.r-form button{margin-top:12px}.r-actions{display:flex;flex-wrap:wrap;gap:8px;margin:15px 0}.r-actions .r-form,.r-actions button{margin:0}.r-outcome{padding:15px 20px;border-left:3px solid var(--green);background:#192824;margin:16px 0 22px;border-radius:0 12px 12px 0}.r-session progress{width:100%;accent-color:var(--accent)}.r-session summary{cursor:pointer;padding:9px 0}.r-session .list-entry p{white-space:pre-wrap;margin:7px 0}.r-session .kpi{min-width:0}.r-session .split{flex-wrap:wrap;gap:10px}.r-session h1{margin:0}#hits,#review-list{max-height:62vh;overflow-y:auto;margin-top:12px}#amend-memory button{margin-top:14px}
 @media(max-width:1050px){.r-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.r-session .grid.two{grid-template-columns:1fr}}
 @media(max-width:540px){.r-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.r-session .form-grid{grid-template-columns:1fr}.r-session .kpi strong{font-size:16px}.r-session .r-actions button{font-size:13px}}
+.rail{overflow-y:auto}
+.rail-bottom{overflow-wrap:anywhere}
+.cloud-box{display:flex;align-items:center;flex-wrap:wrap;gap:12px 20px;padding:16px 20px;background:linear-gradient(115deg,#192829,#181d25);border:1px solid #344e50;border-radius:15px;margin:18px 0 22px;overflow-wrap:anywhere}
+.cloud-box>div:first-child{flex:1 1 230px}
+.cloud-box b{font-size:16px}
+.cloud-box a{font-size:14px;color:#b7dfda}
+[data-cloud-status]{color:var(--green);font-size:13px}
+[data-cloud-row]{margin:0 0 6px}
+.cloud-alert{flex-basis:100%;color:#ffe1ab;border-top:1px solid #40504e;padding-top:10px}
+.cloud-error,[data-cloud-status].cloud-error{color:#ffc894}
+@media(max-width:550px){.cloud-box{padding:14px 16px}.cloud-box>div:first-child{flex-basis:100%}.top-status{overflow-wrap:anywhere}}

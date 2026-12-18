@@ -1,8 +1,10 @@
 function render(){
+ if(memberPage&&!window.AtlasCloud?.eligible())return;
  $('nav').innerHTML=nav.map(([id,icon,label])=>`<button data-action="go" data-id="${id}" class="${route===id?'active':''}" ${route===id?'aria-current="page"':''}><b aria-hidden="true">${icon}</b>${label}</button>`).join('');
  $('mobile-nav').innerHTML=nav.map(([id,icon,label])=>`<option value="${id}" ${route===id?'selected':''}>${label}</option>`).join('');$('page-name').textContent=nav.find(x=>x[0]===route)?.[2]||'ATLAS';
  $('storage-status').textContent=storageOK?(campaign()?'Saved on device · '+campaign().title:'No campaign selected · local only'):'Storage unavailable; export before leaving';
  $('main').innerHTML=({discover,lab:window.labView,access:window.accessView,library,play,memories,energy,progression,rules:rulesView,settings,sources,session:window.sessionView,patches:window.patchView}[route]||discover)();
+ window.AtlasCloud?.rendered();
  renderQueue();renderTable();window.renderPatchResults?.();if($('reader'))$('reader').scrollTop=$('reader').scrollHeight;
 }
 function packet(){
@@ -39,10 +41,10 @@ document.addEventListener('click',async ev=>{
 document.addEventListener('submit',ev=>{
  ev.preventDefault();const f=ev.target;if(!f.reportValidity())return;const d=Object.fromEntries(new FormData(f));
  try{
-  if(f.id==='new-form'){const c=C.createCampaign({...d,age:d.age===''?null:Number(d.age)}),b=C.createBranch('Main timeline');c.branches.push(b);c.activeBranch=b.id;if(write(()=>{state.campaigns.push(c);state.selected=c.id;})){queue=[];closeDialog();go('play');toast('New local campaign created. No history was imported.');}}
+  if(f.id==='new-form'){const c=C.createCampaign({...d,age:d.age===''?null:Number(d.age)}),b=C.createBranch('Main timeline');c.branches.push(b);c.activeBranch=b.id;if(write(()=>{state.campaigns.push(c);state.selected=c.id;})){queue=[];closeDialog();go('play');toast(memberPage?'Campaign created. Autosave is on.':'New local campaign created. No history was imported.');}}
   if(f.id==='message-form'){const text=$('message-text').value.trim(),role=$('message-role').value;if(!text)throw new Error('Enter a message');updateBranch(b=>b.messages.push({id:C.ident('MSG'),role,text,status:role==='player'?'attempt':role==='gm'?'proposed':'note',source:role==='gm'?'Pasted GM draft; awaiting user review':'Player-authored browser entry',at:new Date().toISOString()}));}
   if(f.id==='memory-form')updateBranch(b=>b.memories.push({id:C.ident('MEM'),...d,at:new Date().toISOString()}));
-  if(f.id==='notes-form'){if(updateBranch(b=>{b.notes=d.notes;}))toast('Notes saved on this device.');}
+  if(f.id==='notes-form'){if(memberPage&&branch()?.notes===d.notes)window.AtlasCloud.sync();else if(updateBranch(b=>{b.notes=d.notes;}))toast(memberPage?'Notes updated.':'Notes saved on this device.');}
   if(f.id==='branch-form'){if(write(()=>{const c=campaign(),parent=branch(),b=C.createBranch(d.label,parent);c.branches.push(b);c.activeBranch=b.id;})){queue=[];closeDialog();go('play');toast('Separate timeline created. Parent preserved.');}}
   if(f.id==='pools-form'){const qi=d.qi===''?null:Number(d.qi),mana=d.mana===''?null:Number(d.mana);if(updateBranch(b=>{const prior=structuredClone(b.pools);b.pools={qi,mana};b.events.push({id:C.ident('EVT'),text:`Resource balances recorded: Qi ${qi===null?'unknown':qi}; Mana ${mana===null?'unknown':mana}. Prior balances: ${JSON.stringify(prior)}.`,source:d.source,status:'confirmed',at:new Date().toISOString()});}))closeDialog();}
   if(f.id==='energy-form')result('energy-result',()=>{const r=C.construction(getBuild());return `Delivered: ${fmt(r.delivered)} EU\nLoss: ${fmt(r.loss)} EU · Aura upkeep: ${fmt(r.upkeep)} EU\nAvailable effect budget: ${fmt(r.effect)} EU`;});
@@ -70,12 +72,16 @@ $('file-input').addEventListener('change',async ev=>{
    let durable=true;try{localStorage.setItem(RULEKEY,JSON.stringify(next));}catch(e){durable=false;}rules=next;sheet='';page=0;query='';go('rules');toast(durable?'Matrix imported and saved on this browser. No upload occurred.':'Matrix loaded for this session only. Storage is full or unavailable.');
   }else{
    const imported=C.parseBackup(raw);const existing=new Set(state.campaigns.map(c=>c.id));if(imported.campaigns.some(c=>existing.has(c.id)))throw new Error('A campaign ID already exists here. Import rejected to prevent overwriting or merging timelines. Use a separate browser profile for recovery.');
-   if(!confirm(`Import ${imported.campaigns.length} campaign(s) as unverified local backups? Existing campaigns will remain separate.`))return;
+   if(!confirm(`Import ${imported.campaigns.length} campaign(s) ${memberPage?'into @'+window.AtlasCloud.login+' and sync them to the cloud':'as unverified local backups'}? Existing campaigns will remain separate.`))return;
    if(write(()=>{for(const c of imported.campaigns){c.source='Imported browser backup; not independently verified. '+c.source.slice(0,1800);state.campaigns.push(c);}if(imported.campaigns.length)state.selected=imported.selected||imported.campaigns[0].id;})){queue=[];closeDialog();go('library');toast('Imported without merging existing campaigns.');}
   }
  }catch(e){toast('Import rejected: '+e.message);}
 });
-window.addEventListener('storage',ev=>{if(ev.key===KEY)toast('Another tab changed this workspace. Export before reloading. Further writes are blocked until revisions match.');});
+window.addEventListener('storage',ev=>{if(!memberPage&&ev.key===KEY)toast('Another tab changed this workspace. Export before reloading. Further writes are blocked until revisions match.');});
 window.addEventListener('hashchange',()=>{route=nav.some(x=>x[0]===location.hash.slice(1))?location.hash.slice(1):'discover';render();});
 window.AtlasApp={getState:()=>structuredClone(state),getRules:()=>rules,getQueue:()=>structuredClone(queue)};
-route=nav.some(x=>x[0]===location.hash.slice(1))?location.hash.slice(1):'discover';render();
+route=nav.some(x=>x[0]===location.hash.slice(1))?location.hash.slice(1):memberPage?'library':'discover';
+if(memberPage){
+ const fail=()=>{if($('main'))$('main').innerHTML='<h2>Could not open member saves</h2><p>Keep your site data intact. Return to your account and try again in a supported browser.</p><a href="/">Account</a>'};
+ if(window.AtlasCloud)window.AtlasCloud.start().catch(fail);else fail();
+}else render();
