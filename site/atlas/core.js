@@ -2,6 +2,9 @@
 (function(root){
 'use strict';
 const VERSION=3;
+const auxiliary=['Divine','Spirit','Ambient','Demonic','Psychic','Bloodline','Arcane'];
+const resources=['qi','mana',...auxiliary.map(s=>s.toLowerCase())];
+const disciplines=['Martial','Spirit','Talisman','Array','Necromancy','Aura','Combat','Healing','Divine','Other'];
 const Engine=typeof module!=='undefined'&&module.exports?require('./engine.js'):root.AtlasEngine;
 const ID=/^(CMP|BRN|SCN|EVT|MSG|MEM|SAV|BLD)\d{6,}$/;
 function fail(message){throw new Error(message);}
@@ -33,7 +36,10 @@ function validateState(s){
   for(const b of c.branches){
    if(!/^BRN\d{6,}$/.test(b.id)||ids.has(b.id))fail('Invalid or duplicate branch ID');ids.add(b.id);text(b.label,'Branch label',100);text(b.notes,'User notes');finite(b.revision,'Branch revision',0,1e9);if(!Number.isInteger(b.revision))fail('Branch revision must be an integer');
    if(!/^SCN\d{6,}$/.test(b.scene))fail('Invalid scene ID');
-   for(const k of ['qi','mana'])if(b.pools?.[k]!==null)finite(b.pools?.[k],k+' pool');
+   for(const k of resources){
+    if(k!=='qi'&&k!=='mana'&&b.pools?.[k]===undefined)continue;
+    if(b.pools?.[k]!==null)finite(b.pools?.[k],k+' pool');
+   }
    if(!Array.isArray(b.usedBuilds)||b.usedBuilds.some(x=>typeof x!=='string'||!/^BLD\d{6,}$/.test(x))||new Set(b.usedBuilds).size!==b.usedBuilds.length)fail('Invalid build ledger');
    if(b.game!==undefined)Engine.validate(b.game);
    const scoped=new Set(),priorMemories=new Set();
@@ -64,38 +70,66 @@ function parseBackup(raw){
 }
 function construction(x){
  const qi=finite(x.qi,'Qi allocation'),mana=finite(x.mana,'Mana allocation'),capacity=finite(x.capacity,'Vessel capacity',0.000001);
- const input=qi+mana;if(input<=0)fail('Allocate some Qi or Mana');if(input>capacity+1e-9)fail('Vessel capacity exceeded');
+ const aux=finite(x.aux===undefined?0:x.aux,'Auxiliary allocation');
+ if(aux&&!auxiliary.includes(x.auxSource))fail('Choose a valid auxiliary source');
+ const mixed=[qi,mana,aux].filter(v=>v>0).length>1;
+ const input=qi+mana+aux;if(input<=0)fail('Allocate energy from at least one source');if(input>capacity+1e-9)fail('Vessel capacity exceeded');
  for(const k of ['vessel','element','form','destination','method','mode'])if(!text(x[k],k,100).trim())fail(k+' is required');
  if(!['Cast','Aura'].includes(x.mode))fail('Unknown manifestation mode');
- let efficiency=1;
- for(const k of ['control','formEfficiency','elementEfficiency','methodEfficiency','mixEfficiency','destinationEfficiency']){
-  const factor=finite(x[k],k,0,1);efficiency*=k==='elementEfficiency'&&x.element==='None'?1:k==='mixEfficiency'&&(!qi||!mana)?1:factor;
+ const stages=[];
+ let amount=input,efficiency=1;
+ for(const [k,name] of [['control','Control'],['formEfficiency','Form'],['elementEfficiency','Element'],['methodEfficiency','Method'],['mixEfficiency','Mix'],['destinationEfficiency','Delivery']]){
+  const skipped=(k==='elementEfficiency'&&x.element==='None')||(k==='mixEfficiency'&&!mixed);
+  const factor=finite(x[k],k,0,1),retain=skipped?1:factor;
+  const before=amount;
+  efficiency*=retain;amount=input*efficiency;
+  stages.push({key:k,name,skipped,retain,amount,loss:before-amount});
  }
- const delivered=input*efficiency;
- const turns=finite(x.turns,'Duration',0,1e6),rate=finite(x.upkeep,'Upkeep',0,1e9);
+ const delivered=amount,turns=finite(x.turns,'Duration',0,1e6),rate=finite(x.upkeep,'Upkeep',0,1e9);
  const upkeep=x.mode==='Aura'?turns*rate:0;
- if(upkeep>delivered+1e-9)fail('Delivered EU cannot cover aura upkeep');
- return {input,delivered,loss:input-delivered,upkeep,effect:Math.max(0,delivered-upkeep),efficiency};
+ if(upkeep>delivered+1e-9)fail('Aura upkeep exceeds delivery by '+Number((upkeep-delivered).toFixed(4))+' EU');
+ const effect=Math.max(0,delivered-upkeep);
+ let allocated=0;
+ if(x.effects!==undefined){
+  if(!Array.isArray(x.effects)||x.effects.length>disciplines.length)fail('Invalid effect split');
+  const used=new Set();
+  for(const e of x.effects){
+   if(!disciplines.includes(e.kind)||used.has(e.kind))fail('Invalid or duplicate effect');
+   used.add(e.kind);allocated+=finite(e.eu,e.kind+' demand');
+  }
+ }
+ if(allocated>effect+1e-9)fail('Effects exceed the available budget by '+Number((allocated-effect).toFixed(4))+' EU');
+ return {input,delivered,loss:input-delivered,upkeep,effect,efficiency,mixed,stages,allocated,
+  unassigned:Math.max(0,effect-allocated),maxTicks:x.mode==='Aura'&&rate?Math.floor((delivered+1e-9)/rate):null};
 }
 function budget(queue,pools,used=[]){
  if(!Array.isArray(queue)||queue.length===0||queue.length>100)fail('Add 1 to 100 constructions');
- finite(pools.qi,'Available Qi');finite(pools.mana,'Available Mana');
+ const available={...pools},demand={qi:0,mana:0};let allocated=0;
  const seen=new Set(),vessels=new Map();let qi=0,mana=0,delivered=0,loss=0,upkeep=0,effect=0;
  for(const x of queue){
   if(!/^BLD\d{6,}$/.test(x.id)||seen.has(x.id)||used.includes(x.id))fail('Duplicate or already committed construction');seen.add(x.id);
-  const r=construction(x);qi+=x.qi;mana+=x.mana;delivered+=r.delivered;loss+=r.loss;upkeep+=r.upkeep;effect+=r.effect;
+  const r=construction(x);
+  if(x.aux){const key=x.auxSource.toLowerCase();demand[key]=(demand[key]||0)+x.aux}
+  allocated+=r.allocated;
+  qi+=x.qi;mana+=x.mana;delivered+=r.delivered;loss+=r.loss;upkeep+=r.upkeep;effect+=r.effect;
   const old=vessels.get(x.vessel)||{load:0,capacity:x.capacity};if(old.capacity!==x.capacity)fail('Use one capacity for each vessel ID');old.load+=r.input;vessels.set(x.vessel,old);
  }
  for(const [name,v] of vessels)if(v.load>v.capacity+1e-9)fail('Shared vessel '+name+' is overloaded');
- if(qi>pools.qi+1e-9||mana>pools.mana+1e-9)fail('Shared Qi or Mana budget exceeded');
- return {qi,mana,delivered,loss,upkeep,effect,remaining:{qi:Math.max(0,pools.qi-qi),mana:Math.max(0,pools.mana-mana)}};
+ demand.qi=qi;demand.mana=mana;
+ for(const [k,n] of Object.entries(demand)){
+  if(!n&&pools[k]===null)continue;
+  if(pools[k]===undefined||pools[k]===null)fail(k+' balance is unknown. Record the available EU first');
+  if(n>finite(pools[k],'Available '+k)+1e-9)fail('Shared '+k+' budget exceeded by '+Number((n-pools[k]).toFixed(4))+' EU');
+  available[k]=Math.max(0,pools[k]-n);
+ }
+ return {qi,mana,demand,delivered,loss,upkeep,effect,allocated,remaining:available};
 }
 function commitBudget(branch,queue,expectedRevision){
  if(branch.revision!==expectedRevision)fail('Branch revision changed. Review before committing');
- if(branch.pools.qi===null||branch.pools.mana===null)fail('Current pools are unknown. Record verified balances first');
+
  const r=budget(queue,branch.pools,branch.usedBuilds);
  branch.pools=r.remaining;branch.usedBuilds.push(...queue.map(x=>x.id));branch.revision++;
- branch.events.push({id:ident('EVT'),text:`Energy costs committed: Qi ${r.qi} EU; Mana ${r.mana} EU. Effect budget ${r.effect} EU is a proposal, not a resolved outcome.`,source:queue.map(x=>x.id).join(', '),status:'confirmed',at:new Date().toISOString(),allocations:structuredClone(queue)});
+ branch.events.push({id:ident('EVT'),text:`Energy spent · ${Object.entries(r.demand).filter(([,v])=>v).map(([k,v])=>v+' '+k).join(' + ')} EU. Proposed effect budget ${Number(r.effect.toFixed(4))} EU.`,source:queue.map(x=>x.id).join(', '),status:'confirmed',at:new Date().toISOString(),allocations:structuredClone(queue)});
  return r;
 }
 function adultEligibility(x){
@@ -124,6 +158,6 @@ function rules(raw){
  }
  return raw;
 }
-const api={VERSION,ID,blank,ident,createCampaign,createBranch,validateState,parseBackup,construction,budget,commitBudget,adultEligibility,trigger,xp,rules};
+const api={VERSION,ID,auxiliary,resources,disciplines,blank,ident,createCampaign,createBranch,validateState,parseBackup,construction,budget,commitBudget,adultEligibility,trigger,xp,rules};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.AtlasCore=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

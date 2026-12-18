@@ -2,12 +2,14 @@
 'use strict';
 const C=window.AtlasCore,KEY='atlas.studio.v3',RULEKEY='atlas.studio.rules.v3';
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const nav=[['discover','⌂','Discover /atlas'],['lab','⚄','Test Lab'],['library','▤','My campaigns'],['play','▷','Story room'],['session','✦','Local GM & turns'],['memories','◈','Memories & notes'],['energy','◇','Energy laboratory'],['progression','↗','Skills & triggers'],['rules','▦','Rules matrix'],['access','◎','GitHub access'],['settings','⚙','Boundaries & saves'],['patches','☷','Patch notes & punch list'],['sources','↗','Sources & help']];
+const nav=[['discover','⌂','Discover /atlas'],['lab','⚄','Test Lab'],['library','▤','My campaigns'],['play','▷','Story room'],['session','✦','Local GM & turns'],['memories','◈','Memories & notes'],['energy','◇','Energy laboratory'],['progression','↗','Skills, talents & triggers'],['rules','▦','Rules matrix'],['access','◎','GitHub access'],['settings','⚙','Boundaries & saves'],['patches','☷','Patch notes & punch list'],['sources','↗','Sources & help']];
 const genres=[['Murim','Sects, martial arts, Qi pathways and earned breakthroughs.','#374657','劍'],['Fantasy','Elements, spirits, creatures, domains and divine powers.','#493a61','✧'],['Rebirth','New lives, preserved evidence and separate timelines.','#31515c','↺'],['Isekai','Other worlds, unfamiliar rules and learning through action.','#574337','門'],['Revenge','Factions, evidence, debts and consequences that endure.','#5b3045','♜'],['Psychological','Hidden information, trust, pressure and meaningful choices.','#3c3d68','◈'],['Kingdom','Politics, funds, armies, territory and succession.','#554a2d','♛'],['Dark survival','Scarcity, dangerous journeys and optional mature themes.','#3a4d42','☾']];
 let state=C.blank(),rules={},route='discover',filter='All',query='',sheet='',page=0,showFormulas=false,queue=[],importMode='backup',storageOK=true,toastTimer;
 const memberPage=!!$('atlas-account')||location.origin==='https://atlas-crossroads.diperegames.workers.dev';
 if(!memberPage)try{const raw=localStorage.getItem(KEY);if(raw)state=C.parseBackup(raw);}catch(e){storageOK=false;$('storage-status').textContent='Storage not loaded: '+e.message;}
-try{rules=C.rules(JSON.parse($('rules-data').textContent)||JSON.parse(localStorage.getItem(RULEKEY)||'null')||{});}catch(e){rules={};}
+const builtInMatrix=C.rules(JSON.parse($('rules-data').textContent)||{});
+rules=builtInMatrix;
+try{const raw=localStorage.getItem(RULEKEY);if(raw)rules=C.rules(JSON.parse(raw))}catch{}
 const campaign=()=>state.campaigns.find(c=>c.id===state.selected),branch=()=>campaign()?.branches.find(b=>b.id===campaign().activeBranch);
 const fmt=n=>n===null||n===undefined?'Unknown':Number(n).toLocaleString(undefined,{maximumFractionDigits:4});
 function toast(s){$('toast').textContent=s;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),6000);}

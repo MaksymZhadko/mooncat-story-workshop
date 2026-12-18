@@ -94,17 +94,20 @@ window.sessionView=function(){
 };
 function commit(a,key){
  if(!branch()||guard()!==key)throw Error('Timeline changed. Review the current state.');
+ if(a.type==='award'&&branch().events.some(e=>e.engine?.xp>0&&window.AtlasFactors.key(e.id)===window.AtlasFactors.key(a.source)))throw Error('This event already granted XP');
  const initial=a.type==='start',b=branch();
  if(initial&&b.game)throw Error('Already initialized');
  const r=initial?{game:E.start(a),text:'The campaign rules take effect at '+a.place+'.',minutes:0,xp:0}:E.resolve(b.game,a);
  const at=new Date().toISOString(),id=C.ident('EVT');
  const event={id,at,text:r.text,source:a.source||'Local GM · '+a.type,status:'confirmed',engine:{type:a.type,action:a,date:E.date(r.game),minutes:r.minutes,xp:r.xp,turn:r.game.turn}};
  if(updateBranch(target=>{
+  if(a.type==='award'&&a.review)event.award=a.review;
   target.game=r.game;target.events.push(event);
   target.messages.push({id:C.ident('MSG'),role:'gm',status:'confirmed',source:id,at,text:r.text});
   if(['travel','learn','convert','faction'].includes(a.type)||r.xp>0)target.memories.push({id:C.ident('MEM'),kind:'Long-term',status:'confirmed',source:id,at,text:E.date(r.game)+' · '+r.text});
  }))toast('Saved turn '+r.game.turn+' · '+E.date(r.game));
 }
+window.AtlasSkillActions={guard,commit,skills};
 document.addEventListener('submit',ev=>{
  const f=ev.target;if(!f.dataset.turn&&f.id!=='amend-memory')return;
  ev.preventDefault();try{

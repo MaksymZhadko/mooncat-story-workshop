@@ -53,6 +53,55 @@ function exercise(){
   panel('Turns');turn('wait',{minutes:60});
   ok(campaign().branches[0].game.minute+60===branch().game.minute,'fork isolation');
   panel('Combat');ok(document.documentElement.scrollWidth<=innerWidth,'viewport overflow');
+  const move=path=>click('#nav [data-id="'+path+'"]');
+  const section=path=>click('#studio-tool [data-section="'+path+'"]');
+  const input=(s,v)=>{
+   const f=$q(s);
+   if(f.type==='checkbox')f.checked=v;else f.value=v;
+   f.dispatchEvent(new Event('input',{bubbles:true}));
+   f.dispatchEvent(new Event('change',{bubbles:true}));
+  };
+  const width=name=>ok(document.documentElement.scrollWidth<=innerWidth,name+' overflow');
+  window.confirm=()=>true;
+  move('energy');width('builder');
+  ok($q('#energy-result').textContent.includes('80'),'initial preview');
+  click('[data-tool="sample"][data-key="Workbook aura"]');
+  ok($q('#energy-result').textContent.includes('21.702'),'workbook aura');
+  input('#splitHealing','30');ok($q('#add-energy').disabled,'effect cap');
+  input('#splitHealing','5');click('#add-energy');section('batch');width('queue');
+  ok($q('#budget-result').textContent.includes('fits'),'sandbox pools');
+  click('[data-action="pools"]');submit('#pools-form',{qi:100,mana:100,spirit:9,'pool-evidence':'Established energy'});
+  for(const c of document.querySelectorAll('#permissions input[type=checkbox]'))c.click();
+  input('#source','Test evidence');
+  ok(!$q('#commit-batch').disabled,'verified costs');click('#commit-batch');
+  ok(branch().pools.qi===70&&branch().pools.mana===80&&branch().pools.spirit===9,'actual cost');
+  ok(AtlasApp.getQueue().length===0,'queue cleared');
+  section('builder');ok($q('#qi').value==='30','builder draft preserved');
+  move('progression');width('triggers');
+  input('#name','River');input('#event','sc1');input('#source','Observed');input('#evidence','3');
+  for(const k of ['access','prerequisites','cooldown','approved'])click('#trigger-form [name="'+k+'"]');
+  ok(!$q('#record-trigger').disabled,'qualifies');click('#record-trigger');
+  ok(branch().memories.at(-1).candidate?.name==='River','candidate memory');
+  section('triggers');ok($q('#record-trigger').disabled,'repeated candidate blocked');
+  section('practice');ok($q('#practice-result').textContent.includes('25%'),'practice preview');width('practice');
+  section('book');width('skills');ok($q('#studio-tool').textContent.includes('Moon'),'learned skills');
+  section('xp');width('xp');
+  const earlier=branch().game.xp;input('#event','award-1');input('#source','Further review');input('#novelty','.5');
+  click('#xp-form [name="verified"]');click('#award-xp');
+  ok(branch().game.xp===earlier+50&&$q('#award-xp').disabled,'unique character award');
+  input('#track','skill-'+branch().game.skills[0].id);click('#award-xp');
+  ok(branch().game.xp===earlier+50&&branch().events.at(-1).award?.amount===50,'skill track');
+  move('rules');width('reader');
+  ok($q('#mx-title').textContent==='Casting','public starter');
+  click('.mx-rule h3 button');click('[data-tool="edit"]');submit('#mx-edit',{field1:'100'});
+  ok($q('#dialog-body').textContent.includes('140'),'temporary formula recalculation');click('[data-action="close"]');
+  click('[data-tool="undo"]');input('#rule-query','cooldown');ok($q('#mx-title').textContent.includes('All matching'),'global search');
+  click('[data-tool="layout"][data-key="table"]');width('table');ok($q('#rules-table').textContent.includes('Cooldown'),'table');
+  click('[data-tool="clear"]');input('#sheet-select','Skill Registry');click('#formula-toggle');
+  ok($q('#rules-table').textContent.includes('=B2+C2'),'formula text');
+  click('#mx-only');ok($q('#rules-table').textContent.includes('Maintenance'),'formula filter');
+  move('energy');click('[data-sheet="EU Pools"]');ok($q('#mx-title').textContent==='EU Pools','cross-tab rules');
+
   document.body.textContent='ATLAS_BROWSER_PASS';
  }catch(e){document.body.textContent='ATLAS_BROWSER_FAIL '+e.message+' '+document.getElementById('toast')?.textContent}
 }

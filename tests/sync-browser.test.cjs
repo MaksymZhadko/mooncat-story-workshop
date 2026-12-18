@@ -98,7 +98,7 @@ test('Two browser profiles, a member migration, offline recovery, shared device 
  };
  try{
   db.exec("INSERT INTO app VALUES(1,'fixture','unused')");
-  db.prepare('INSERT INTO releases VALUES(?,?)').run('studio34',zlib.gzipSync(bundle({})).toString('base64'));
+  db.prepare('INSERT INTO releases VALUES(?,?)').run('studio35',zlib.gzipSync(bundle({})).toString('base64'));
   for(const id of [71,72])db.prepare('INSERT INTO members VALUES(?,?,?,?)').run(id,'fixture'+id,'approved',0);
   for(const token of ['71','72','73'])db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(createHash('sha256').update(token).digest('base64url'),token==='72'?72:71,Math.floor(Date.now()/1000)+3600);
   await new Promise(r=>server.listen(0,'127.0.0.1',r));serverURL='http://127.0.0.1:'+server.address().port;
