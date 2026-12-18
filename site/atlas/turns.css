@@ -41,3 +41,42 @@
  .tool-world .w-entries{grid-template-columns:minmax(0,1fr)}
  .tool-world .wt-columns .t-line{gap:8px;flex-wrap:wrap}
 }
+
+/* The reference shelf stays separate from the timeline cards, even on a narrow screen. */
+.wl-top,.wl-pages,.wl-pages>div,.wl-categories{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}
+.wl-top>div{flex:1 1 240px}
+.wl-summary,.wl-jump,.wl-items{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))}
+.wl-summary{grid-template-columns:repeat(3,minmax(0,1fr));padding-block:7px;margin-bottom:10px}
+.wl-summary>div,.wl-items article,.tool button.wl-pill{background:#111921;border:1px solid #33424a;border-radius:13px;padding:16px}
+.wl-summary b,.wl-summary small,.wl-jump b,.wl-jump small{display:block}
+.wl-summary b{font-size:clamp(18px,3vw,26px);color:var(--tone)}
+.wl-summary small,.wl-items small,.wl-jump small{font-weight:550;color:#adbed0}
+.wl-jump{margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr))}
+.tool .wl-jump button{padding:11px 13px;white-space:normal;text-align:left;overflow-wrap:anywhere}
+.wl-jump b{font-size:14px;line-height:1.45;margin-top:3px}
+.wl-jump small{font-size:12px}
+.wl-items article{display:flex;flex-direction:column;gap:6px;min-width:0;overflow-wrap:anywhere}
+.wl-items h3,.wl-items .t-hint{margin:0}
+.wl-items .t-hint{margin-bottom:8px;flex:1;font-size:13px}
+.wl-items .t-link{align-self:start}
+.wl-categories{justify-content:flex-start;border-block:1px solid #303c47;padding:16px 0;margin:12px 0 16px}
+.tool .wl-categories button{border-radius:16px;padding:8px 13px;font-size:13px;white-space:normal}
+.tool .wl-categories button[aria-pressed=true]{color:#0c2122;background:var(--tone)}
+.wl-search,.wl-pages{margin:12px 0}
+#wl-list{scroll-margin-top:90px}
+.wl-extra{margin:16px 0}
+.wl-extra summary{font-size:15px}
+.tool #vl-form,.tool #vl-form :is(label,select,.t-card),.tool #vl-result{min-width:0;max-width:100%;overflow-wrap:anywhere}
+#vl-form select{text-overflow:ellipsis}
+#vl-send,#vl-attach{margin-top:12px;white-space:normal}
+.tool #vl-detach[hidden]{display:none}
+@media(max-width:620px){
+ .wl-summary,.wl-jump{gap:6px}
+ .wl-summary>div{padding:10px 7px}
+ .wl-summary small{font-size:11px;overflow-wrap:anywhere}
+ .wl-categories{gap:6px}
+ .tool .wl-categories button{padding:7px 10px}
+ .wl-jump{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .tool .wl-jump button{padding:9px}
+ .tool-energy:has(#vl-form) .t-side{position:static}
+}

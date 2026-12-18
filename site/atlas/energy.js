@@ -25,7 +25,7 @@ const builder=()=>`<div class="t-cols"><form id="energy-form" data-draft data-ca
  ${pick('vessel','Vessel',['Core','Body','Dantian','Meridians','Mana circle','Spirit vessel','Soul','Relic','Weapon','Talisman','Focus','Battery','Implant','Array'])}${num('capacity','Capacity · EU',150,.000001)}
  ${pick('destination','Destination',['Self','Touch','Object','Target','Area','Linked vessel','Companion','Party','Weapon','Terrain','Device','Spirit'])}
  ${select('mode','Manifestation',['Cast','Aura'])}${num('turns','Duration · ticks',3,1,1e6,1)}${num('upkeep','EU per tick',2,.000001)}
- </div>${hint('Use the arrows to choose a value or type your own. None skips elemental conversion.')}`,refs('Build Queue','Build rules'))}
+ <input type="hidden" name="load-spec" id="load-spec" value=""><div class="t-row w-wide"><button type="button" data-library="limits">Species & vessels</button>${refs('Vessel load','Load rules')}<button type="button" id="vl-detach" data-tool="detach" hidden>Detach limit</button></div></div>${hint('Use the arrows to choose a value or type your own. None skips elemental conversion.')}`,refs('Build Queue','Build rules'))}
  ${card('Energy retained',`<div class="t-grid">${factors.map(([k,label,v])=>`<div class="t-slider"><label for="${k}">${label}<span id="tag-${k}"></span></label><div><input type="range" aria-label="${label} slider" data-slide="${k}" min="0" max="1" step=".01" value="${v}"><input id="${k}" name="${k}" type="number" required min="0" max="1" step="any" value="${v}"></div></div>`).join('')}</div>
  <details class="t-detail"><summary>Estimate elemental retention</summary><div class="t-grid t-three">${num('affinity','Affinity',1,0,1)}${num('mastery','Mastery',1,0,1)}${num('environment','Environment',1,0,1)}</div><button class="small" type="button" data-tool="affinity">Apply product to element</button></details>`,'<small>0 = lost · 1 = retained</small>')}
  ${card('Split the effect budget',`<div class="t-grid t-three">${C.disciplines.map(k=>num('split'+k,k+' · EU',0)).join('')}</div>
@@ -42,7 +42,8 @@ function construction(){
  if(d.element.toLowerCase()==='none'){d.element='None';d.elementEfficiency=1}
  if([d.qi,d.mana,d.aux].filter(n=>n>0).length<2)d.mixEfficiency=1;
  if(d.mode==='Aura'&&(!d.upkeep||!d.turns))throw Error('Set a positive upkeep and whole ticks for Aura');
- return {...Object.fromEntries(Object.keys(defaults).filter(k=>!k.startsWith('split')).map(k=>[k,d[k]])),effects};
+ const preset=d['load-spec']?JSON.parse(d['load-spec']):null;
+ return {...(preset?{vesselPreset:{...preset,request:d.qi+d.mana+d.aux}}:{}),...Object.fromEntries(Object.keys(defaults).filter(k=>!k.startsWith('split')).map(k=>[k,d[k]])),effects};
 }
 function preview(){
  const f=$('energy-form');if(!f)return;
@@ -57,13 +58,17 @@ function preview(){
   el.disabled=off;slide.disabled=off;slide.value=el.value;
   $('tag-'+k).textContent=off?'Skipped':el.validity.valid?fmt(el.valueAsNumber*100)+'%':'Check';
  }
- const box=$('energy-result');
+ const box=$('energy-result'),bound=!!$('load-spec').value;
+ $('capacity').readOnly=$('vessel').readOnly=bound;
+ f.querySelector('[data-pick="vessel"]').disabled=bound;$('vl-detach').hidden=!bound;
  try{
   const x=construction(),r=C.construction(x);
+  const load=bound?window.AtlasLoad.compute(x.vesselPreset):null;
   box.innerHTML=`<div class="t-visual">${ring(r.efficiency,'retained',fmt(r.efficiency*100)+'%')}<div class="t-number"><small>Effect budget</small><b>${fmt(r.effect)}</b>EU</div></div>
    <div class="t-stack" aria-label="Effect, upkeep and loss"><i style="width:${100*r.effect/r.input}%"></i><i style="width:${100*r.upkeep/r.input}%"></i><i style="width:${100*r.loss/r.input}%"></i></div>
    ${pair('Input',units(r.input))}${pair('Transfer loss',units(r.loss),'lost')}${pair('Delivered',units(r.delivered))}${pair('Upkeep',units(r.upkeep),'paid')}${pair('Effects allocated',units(r.allocated))}${pair('Unassigned',units(r.unassigned),'t-success')}
    ${aura?pair('Maximum duration',fmt(r.maxTicks)+' ticks'):''}
+   ${load?pair('Species',x.vesselPreset.lineage)+pair('Total including reserve',fmt(load.ratio*100)+'% · '+load.status)+pair('Headroom',units(load.spare)):''}
    <div class="t-meter">${pair('Vessel load',fmt(r.input)+' / '+units(x.capacity))}${bar(r.input/x.capacity)}</div>
    <details class="t-detail" ${box.querySelector('details')?.open?'open':''}><summary>Trace each loss</summary>${r.stages.map(z=>pair(z.name,z.skipped?'Skipped':'−'+units(z.loss)+' → '+fmt(z.amount))).join('')}</details>`;
   $('add-energy').disabled=false;UI.summary('Effect budget',units(r.effect));
@@ -109,7 +114,7 @@ function history(){
 }
 function loadBuild(x){
  C.construction(x);
- const d={...defaults,...x};
+ const d={...defaults,...x,'load-spec':x.vesselPreset?JSON.stringify(x.vesselPreset):''};
  for(const e of x.effects||[])d['split'+e.kind]=e.eu;
  if(x.mode==='Cast'){d.turns=3;d.upkeep=2}
  switchTab('builder');assign($('energy-form'),d);preview();
@@ -153,10 +158,19 @@ function fromPool(k,n){
  loadBuild({...defaults,qi:k==='qi'?n:0,mana:k==='mana'?n:0,auxSource:extra?name(k):'None',aux:extra?n:0,
  capacity:Math.max(n,150),vessel:'Core',mode:'Cast',turns:0,upkeep:0,effects:[]});
 }
-window.AtlasEnergy={construction,loadBuild,fromPool};
+function withLimit(d,pool){
+ const r=window.AtlasLoad.compute(d),spec={'load-spec':JSON.stringify(d),vessel:d.vessel,capacity:r.free};
+ if(pool){
+  const extra=!['qi','mana'].includes(pool);
+  Object.assign(spec,{...defaults,...spec,qi:pool==='qi'?d.request:0,mana:pool==='mana'?d.request:0,auxSource:extra?name(pool):'None',aux:extra?d.request:0});
+ }
+ switchTab('builder');assign($('energy-form'),spec);preview();
+}
+window.AtlasEnergy={construction,loadBuild,fromPool,withLimit};
 const ui=views.energy={section:'builder',
- mount(){if(ui.section==='pools')return sandbox.mount();preview();batchResults()},
+ mount(){if(ui.section==='load')return window.AtlasLibraryUI.show();if(ui.section==='pools')return sandbox.mount();preview();batchResults()},
  input(el,type){
+  if(ui.section==='load')return;
   if(ui.section==='pools')return sandbox.input(el,type);
   if(el.dataset.pick&&el.value){$(el.dataset.pick).value=el.value;el.value=''}
   if(type!=='input'&&el.tagName!=='SELECT')return;
@@ -167,7 +181,9 @@ const ui=views.energy={section:'builder',
  click(action,el){
   if(ui.section==='pools'||action==='choose-pool')return sandbox.click(action,el);
   const x=queue[Number(el.dataset.i)];
+  if(action==='detach'){$('load-spec').value='';preview();return}
   if(action==='sample'||action==='reset'){
+   $('load-spec').value='';
    $('energy-form').reset();assign($('energy-form'),{...defaults,...samples[el.dataset.key]});preview();
   }
   if(action==='affinity'){
@@ -184,5 +200,5 @@ const ui=views.energy={section:'builder',
    openDialog(x.mode+' · '+x.form,`<div class="tool">${pair('Vessel',x.vessel+' · '+units(x.capacity))}${pair('Method',x.method)}${pair('Element',x.element)}${pair('Input',units(r.input))}${r.stages.map(s=>pair(s.name,s.skipped?'Skipped':fmt(s.retain*100)+'%')).join('')}${pair('Upkeep',units(r.upkeep))}${x.effects.filter(e=>e.eu).map(e=>pair(e.kind,units(e.eu))).join('')}${pair('Unassigned',units(r.unassigned))}</div>`);
   }
  }};
-window.energyView=()=>tabs('energy','Energy laboratory',`<span id="energy-count">${queue.length} queued</span>${refs('Casting','Casting rules')}`,[['builder','Builder'],['pools','Sandbox pools'],['batch','Queue & pools'],['skills','Skill costs'],['history','Ledger']],ui.section,({builder,pools:sandbox.view,batch,skills:window.AtlasCastUI.live,history})[ui.section]());
+window.energyView=()=>tabs('energy','Energy laboratory',`<span id="energy-count">${queue.length} queued</span>${refs('Casting','Casting rules')}`,[['builder','Builder'],['pools','Sandbox pools'],['load','Species & vessels'],['batch','Queue & pools'],['skills','Skill costs'],['history','Ledger']],ui.section,({builder,pools:sandbox.view,load:window.AtlasLibraryUI.adjustments,batch,skills:window.AtlasCastUI.live,history})[ui.section]());
 })();

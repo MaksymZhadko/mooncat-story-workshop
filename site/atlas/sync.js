@@ -70,7 +70,7 @@ function persist(data,old){
 function lock(){
  if(locked)return;
  locked=true;clearTimeout(timer);clearTimeout(toastTimer);
- state.campaigns.length=0;state.selected=null;queue=[];model?.tracks.clear();window.AtlasSandbox?.reset();window.AtlasWorldUI?.reset();window.AtlasUI?.drafts.clear();
+ state.campaigns.length=0;state.selected=null;queue=[];model?.tracks.clear();window.AtlasSandbox?.reset();window.AtlasLibraryUI?.reset();window.AtlasWorldUI?.reset();window.AtlasUI?.drafts.clear();
  // Remove rendered data immediately on session change, including any open dialog.
  document.body.replaceChildren();
  const node=document.createElement('main');
@@ -106,7 +106,7 @@ function editing(){
 function refresh(id){
  if(locked)return;
  if(state.selected===id)queue=[];
- if(['lab','rules','patches','discover','sources','access'].includes(route))return;
+ if(['lab','patches','discover','sources','access'].includes(route))return;
  if(editing()){needsRender=true;return}
  render();
 }
@@ -161,7 +161,7 @@ async function start(){
   cacheError='Device cache unavailable';
   if(database){database.close();database=null}
  }
- model=AtlasReplica.replica({state,save:persist,request,refresh,announce,defer(id){
+ model=AtlasReplica.replica({state,save:persist,request,refresh,announce,upgrade:c=>window.AtlasWorldAtlas.fill(c),defer(id){
   if(state.selected===id&&editing()){deferred=true;return true}return false;
  }});
  let legacy;

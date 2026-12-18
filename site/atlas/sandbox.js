@@ -72,7 +72,7 @@ function view(){
  const links=(s.links||[]).map((u,i)=>'<button type="button" data-tool="unit-choice" data-i="'+i+'">'+esc(u)+'</button>').join('');
  return `<div class="t-cols"><div class="w-panel">
  ${card('Sandbox pools',`<label>Story or scenario<select id="pool-story">${group('Practice',sources.slice(0,2))}${group('Playable stories',sources.filter(o=>o.story))}${sources.length>2+stories.length?group('World references',sources.slice(2+stories.length)):''}</select></label>
- ${hint(s.detail)}<div id="pool-list">${tiles()}</div>${hint('Choose any pool to change its units or balance. A preview never spends campaign EU.')}`,refs(m.sheet,'Unit rules'))}
+ <div class="t-row">${window.AtlasLibraryUI.link('unit','Browse 240 energy units')}<button data-library="limits">Species & vessels</button></div>${hint(s.detail)}<div id="pool-list">${tiles()}</div>${hint('Choose any pool to change its units or balance. A preview never spends campaign EU.')}`,refs(m.sheet,'Unit rules'))}
  ${card(name(key)+' balance',`<form id="unit-editor" data-calc data-key="${b?esc(window.AtlasSkillActions.guard()):''}">
  <div class="t-grid">${field('pool-unit','Native unit','EU or custom unit',d.unit,160,'required list="all-units"')}<datalist id="all-units">${U.options(options,'')}</datalist>${num('pool-rate','EU per unit',d.rate,1e-9,1e9)}</div>
  <div class="t-samples"><small>Use</small><button type="button" data-tool="unit-eu">EU</button>${links}</div>
@@ -128,5 +128,9 @@ function click(a,el){
   window.AtlasEnergy.fromPool(key,d.request);
  }
 }
-window.AtlasSandbox={open,reset,view,input,click,mount:update,totals,compact};
+function applyUnit(d){
+ ensure();pools()[key]={...d};open();
+ toast('Previewing '+d.unit+' on the '+name(key)+' pool. Save the preset to keep it.');
+}
+window.AtlasSandbox={applyUnit,open,reset,view,input,click,mount:update,totals,compact};
 })();

@@ -6,8 +6,10 @@ const data=C.rules(load(process.argv[2])),library=load(process.argv[3]),before=J
 assert.equal(Object.keys(data).length,65);assert.equal(library.stories.length,18);
 const W=require('../site/atlas/world-rules.js'),S=require('../site/atlas/world-stories.js');
 const TM=require('../site/atlas/turn-matrix.js');
-const extended=C.rules({...data,...W.cached,...TM.sheets});
-assert.equal(Object.keys(extended).length,86);
+const F=require('../site/atlas/world-atlas.js'),L=require('../site/atlas/load-matrix.js');
+const world=F.catalog(library.stories,data),T=require('../site/atlas/world-turns.js');
+const extended=C.rules({...data,...W.cached,...TM.sheets,...L.sheets});
+assert.equal(Object.keys(extended).length,89);
 for(const s of library.stories){
  const sample=S.inspiration(s);
  const fresh=H.campaign(s,H.blank(s));
@@ -32,7 +34,28 @@ for(const [sheet,rows] of Object.entries(extended))rows.forEach((row,i)=>row.for
  const v=book.get(sheet,i,j);
  assert.ok(v===cell.v||cell.v!==''&&cell.v!=null&&Number.isFinite(v)&&Math.abs(v-Number(cell.v))<1e-8,sheet+' row '+(i+1)+', column '+(j+1));
 }));
-assert.equal(formulas,1498);
+assert.equal(formulas,1514);
+const mapped=new Set();
+for(const ref of world.books){
+ const c=C.createCampaign({title:'Unrelated fixture',reference:ref.title,age:null,genre:'Original'}),b=C.createBranch('Member test');
+ c.reference=ref.title;c.branches.push(b);c.activeBranch=b.id;
+ const match=world.resolve(c);assert.equal(match.code,S.referenceKey(ref.code));mapped.add(match.index);
+ assert.equal(F.clean(match.genre),F.clean(F.themes[Math.floor(match.index/10)]));
+ assert.equal(world.fill(c),8);assert.equal(world.fill(c),0);
+ assert.ok(b.codex.every(r=>r.source.includes(match.code)));
+ b.game=E.start({place:'Dock',source:'Fixture',faction:'Observers',hp:30,maxHp:30,stamina:99,gold:5,xp:0,minute:500,months:12,days:30});
+ const old=b.game,a={type:'wait',minutes:1440},r=E.resolve(old,a);
+ const ev={id:C.ident('EVT'),status:'confirmed',source:'Test',at:'',text:r.text,engine:{type:a.type,action:a,turn:1,minutes:r.minutes,xp:r.xp,date:E.date(r.game)}};
+ b.game=r.game;b.events.push(ev);T.advance(b,old,ev,r.facts);
+ assert.equal(ev.world.checked,8);assert.ok(b.codex.every(r=>r.live.turn===1));
+ C.parseBackup(JSON.stringify({...C.blank(),campaigns:[c]}));
+}
+assert.equal(mapped.size,200);
+for(const [i,row] of data['Genre Profiles'].slice(3).entries()){
+ const c=C.createCampaign({title:'Fixture',age:null,genre:row[1].v}),b=C.createBranch('Profile '+i);
+ c.activeBranch=b.id;c.branches.push(b);assert.equal(world.fill(c),8);
+}
+assert.equal(extended['Library index'].length-1,2880);
 let actions=0,proposals=0,spends=0;
 function turn(c,b,id=9){
  const a=A.resolve(c,b,id,data),preview=A.resolve(c,b,id);
@@ -79,4 +102,4 @@ assert.equal(refs.length,200);assert.equal(powers.size,253);assert.equal(all.len
 assert.equal(new Set(all).size,253);assert.ok(all.every(k=>powers.has(k)));
 assert.equal(data['Genre Profiles'].length-3,12);
 assert.equal(new Set(refs.map(r=>r[2].v)).size,20);
-console.log({scenarios:scenarios.length,formulas,actions,proposals,spends,books:refs.length,genres:new Set(refs.map(r=>r[2].v)).size,linked:all.length,unique:new Set(all).size,concepts:powers.size,invalid:all.filter(k=>!powers.has(k))});
+console.log({worksheets:Object.keys(extended).length,presets:extended['Library index'].length-1,bookTurns:mapped.size,scenarios:scenarios.length,formulas,actions,proposals,spends,books:refs.length,genres:new Set(refs.map(r=>r[2].v)).size,linked:all.length,unique:new Set(all).size,concepts:powers.size,invalid:all.filter(k=>!powers.has(k))});

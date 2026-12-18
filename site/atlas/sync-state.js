@@ -29,7 +29,7 @@ function encryptedCache(account){
  };
 }
 function replica(opts){
- const {state,save,request,announce}=opts;
+ const {state,save,request,announce,upgrade=()=>0}=opts;
  const tracks=new Map();
  const find=id=>state.campaigns.find(c=>c.id===id);
  const put=c=>{
@@ -74,12 +74,23 @@ function replica(opts){
     announce('Recovered separate edits as '+copy.title);
    }else{put(c);retain(c,row.base,row.updated,true,keys)}
   }
+  // Fill after deduplication. Clean upgrades are reproducible, so don't journal them
+  // as user edits while offline. A newer remote checkpoint can safely supersede them.
+  for(const c of state.campaigns){
+   const m=tracks.get(c.id);
+   if(upgrade(c)){
+    check(c);
+    if(!m.dirty){m.fillOnly=true;m.dirty=true}
+    else record(c,m);
+   }
+  }
   state.selected=[...tracks].sort((a,b)=>b[1].updated-a[1].updated)[0]?.[0]||null;
  }
  function apply(remote){
   const c=check(remote.campaign),id=c.id,m=tracks.get(id),prev=find(id);
   if(m&&remote.revision<m.base)return;
-  if(prev&&m.dirty&&!equal(prev,c)){
+  const filled=!!upgrade(c);
+  if(prev&&m.dirty&&!m.fillOnly&&!equal(prev,c)){
    const copy=conflictCopy(prev);put(copy);
    const other=retain(copy,0,Date.now(),true,m.old);
    record(copy,other);
@@ -88,8 +99,9 @@ function replica(opts){
   }
   const refresh=!equal(prev,c);
   put(c);
-  const next=retain(c,remote.revision,remote.updated,false,m?.old);
-  record(c,next);
+  const next=retain(c,remote.revision,remote.updated,filled,m?.old);
+  if(filled)next.fillOnly=true;
+  else record(c,next);
   if(refresh){state.revision++;opts.refresh(id)}
  }
  async function read(id){

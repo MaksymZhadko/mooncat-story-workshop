@@ -11,7 +11,7 @@ const getLast=b=>b?.events?.findLast(e=>e.world);
 const stamp=b=>b?.game?'Turn '+b.game.turn+' · '+window.AtlasEngine.date(b.game):'GM setup pending';
 function ribbon(b){
  const e=getLast(b);
- return '<section class="wt-ribbon"><div><strong>World library · '+(b.codex?.length||0)+'</strong><small>'+esc(e?'Turn '+e.world.turn+' updated '+e.world.changes.length+' of '+e.world.checked+' records':'Add records to track changes on each turn')+'</small></div><div class="toolbar">'+wtLink('codex','Open library')+wtLink('ledger','Turn analysis')+'</div></section>';
+ return '<section class="wt-ribbon"><div><strong>World library · '+(b.codex?.length||0)+'</strong><small>'+esc(e?'Turn '+e.world.turn+' updated '+e.world.changes.length+' of '+e.world.checked+' records':'Ready for the next GM turn')+'</small></div><div class="toolbar">'+wtLink('codex','Open library')+wtLink('ledger','Turn analysis')+'</div></section>';
 }
 function shelf(){
  const b=branch();
@@ -21,12 +21,12 @@ function shelf(){
 }
 function libraryIntro(){
  const b=branch();
- const ref=stories.find(s=>s.title===campaign()?.reference);
- return (b?ribbon(b):'')+card('Story collections',
+ const ref=b&&window.AtlasWorldAtlas.resolve(campaign()).story;
+ return (b?ribbon(b):'')+window.AtlasLibraryUI.summary()+'<details class="t-detail wl-extra"><summary>Optional story collections</summary>'+card('Story collections',
  hint('Add a companion, enemy, patch, affliction, device and realm path to this timeline. The library skips matching entries. A blueprint cannot spend resources or start combat.')+
  '<div class="w-source">'+select('wt-collection','Choose a collection',[['','Original examples'],...stories.map(s=>[s.code,s.title])],ref?.code||'')+
  (b?btn('collection','Add missing cards','','w-load'):wtLink('story','Create a campaign'))+'</div>'+
- '<div class="t-row">'+S.living.map(k=>wtLink(k,M.rules[k].title)).join('')+'</div>',refs('World update order','Turn rules'));
+ '<div class="t-row">'+S.living.map(k=>wtLink(k,M.rules[k].title)).join('')+'</div>',refs('World update order','Turn rules'))+'</details>';
 }
 function actions(r){
  if(!branch()?.game)return '<button type="button" class="small" data-action="go" data-id="session">Start GM</button>';

@@ -17,6 +17,7 @@ const records=[
 ];
 const choices=[...new Set([...genres.map(g=>g[0]),...records.map(x=>x.genre)])].sort();
 const list=(id,values)=>'<datalist id="'+id+'">'+values.map(v=>'<option value="'+esc(v)+'"></option>').join('')+'</datalist>';
+const bookChoices=()=>list('new-books',records.filter(x=>x.category!=='Genre profile').map(x=>x.title));
 const genreChoices=()=>list('genre-choices',choices);
 const resources=()=>[['stamina','Physical · stamina only'],...C.resources.map(k=>[k,A.poolTitle(k)+' · '+(branch().pools[k]==null?'unknown':fmt(branch().pools[k])+' EU')])];
 const learn=()=>select('powerSource','Energy source',resources(),A.sourceFor(branch().pools))+
@@ -105,7 +106,7 @@ function names(c,ref){
   '<div class="t-grid">'+field('name','Character name','Unspecified',c.character.name)+field('label','Current timeline','',b.label,100,'required')+'</div>'+
   field('genre','Genre','Enter a genre',c.genre,80,'required list="genre-choices"')+genreChoices()+
   field('reference','Book or world reference','Optional',ref??c.reference??'',100,'list="gm-books"')+list('gm-books',records.filter(x=>x.category!=='Genre profile').map(x=>x.title))+
-  hint('Title, character, genre and book apply to this campaign. Only the current timeline label changes. Existing IDs, history, abilities and all other saves stay intact.')+
+  hint('Title, character, genre and book apply to this campaign. Book and genre changes refresh unused automatic cards only. Edited cards and live records stay in place.')+
   '<button class="primary">Save names</button></form>');
 }
 function edit(id){
@@ -131,7 +132,7 @@ function link(){
  if(!skills?.length)return dialog('Learn a skill first',hint('A saved build needs a learned skill on this timeline. The builder keeps this draft in this tab.')+button('book','Open skill book'));
  const x=window.AtlasEnergy.construction(),r=C.construction(x),access=U.F.access([x],{});
  dialog('Link build to skill','<form id="gm-link" data-key="'+T.guard()+'">'+select('targetSkill','Learned skill',skills.map(s=>[String(s.id),s.name+' · '+s.mode]))+
-  pair('Fixed cost per use',sourceText({x})+' EU')+pair('Effect after upkeep',fmt(r.effect)+' EU')+hint(access.systems.join(' · '))+
+  (x.vesselPreset?pair('Species · vessel',x.vesselPreset.lineage+' · '+x.vessel):'')+pair('Fixed cost per use',sourceText({x})+' EU')+pair('Effect after upkeep',fmt(r.effect)+' EU')+hint(access.systems.join(' · '))+
   check('world','These systems exist in the world')+check('actor','The actor can use these sources')+check('prereq','Prerequisites are met')+check('verified','I approve this technique and its costs')+
   (r.mixed?check('mix','These sources may be combined'):'')+field('approval','Evidence or ruling','Scene, source or GM approval','',500,'required')+
   hint('Replace the selected skill’s previous cost. Balances change only when you use the active skill. Passive skills keep this build for later activation.')+
@@ -143,7 +144,7 @@ function catalog(){
  return card('Find a setting','<div class="t-grid t-three">'+field('catalog-query','Search books & powers','Title, power ID, concept or genre')+
   select('catalog-genre','Genre',[['','All genres'],...[...new Set(records.map(v=>v.genre))].sort()])+
   select('catalog-format','Collection',[['','All collections'],...cats])+'</div>'+
-  hint('Playable books start in the Test Lab. Copy a run to Studio to use the GM. A reference gives your campaign a label and leaves its abilities unchanged.')+
+  hint('Playable books start in the Test Lab. Copy a run to Studio to use the GM. A book suggests original world cards. Skills and EU stay unchanged.')+
   '<div class="t-line"><span id="book-total" role="status"></span><div id="book-pages"></div></div><div id="gm-books-list" class="t-grid"></div>',
   '<span class="t-badge">'+stories.length+' playable · '+sourceTitles.length+' references · '+genreSheets.length+' profiles</span>');
 }
@@ -169,7 +170,7 @@ function dataPanel(){
  const b=branch();
  if(!b?.game)return live();
  return card('Campaign data',hint(campaign().title+' · '+b.label+' · '+b.game.turn+' turns. Current values come directly from this timeline. A dash means that a value is unknown or inapplicable. History lists the latest 9,999 entries.')+
-  '<div class="t-grid">'+select('gm-data-sheet','Campaign sheet',[...A.sheetNames,...(b.codex?.length?['World codex',...window.AtlasWorldTurns.tableNames]:[]),...(b.sandboxes?.length?['Sandbox presets']:[])])+field('gm-data-filter','Filter rows','Skill, source or event ID')+'</div>'+
+  '<div class="t-grid">'+select('gm-data-sheet','Campaign sheet',[...A.sheetNames,...(b.vesselPreset?['Saved vessel load']:[]),...(b.codex?.length?['World codex',...window.AtlasWorldTurns.tableNames]:[]),...(b.sandboxes?.length?['Sandbox presets']:[])])+field('gm-data-filter','Filter rows','Skill, source or event ID')+'</div>'+
   '<div id="gm-data-body"></div><button type="button" data-world="ledger" class="t-link">Open turn analysis ↗</button><div class="t-row">'+button('export','Export campaign matrix')+button('live','Manage live skills')+'</div>'+
   hint('The JSON export contains readable private data. Keep it safe. Use a campaign checkpoint to restore play.'));
 }
@@ -252,5 +253,5 @@ document.addEventListener('submit',ev=>{
   }
  }catch(e){error(e.message)}
 });
-window.AtlasCastUI={learn,entry,quick,openQuick,live,receipt,panels,matrix,search,dataTable,genreChoices};
+window.AtlasCastUI={learn,entry,quick,openQuick,live,receipt,panels,matrix,search,dataTable,bookChoices,genreChoices};
 })();

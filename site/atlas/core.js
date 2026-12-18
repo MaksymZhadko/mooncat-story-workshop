@@ -21,7 +21,7 @@ function createCampaign(input){
 }
 function createBranch(label,parent){
  const b={id:ident('BRN'),label:text(label||'Main timeline','Branch label',100),parent:parent?parent.id:null,revision:0,scene:ident('SCN'),pools:{qi:null,mana:null},messages:[],memories:[],events:[],usedBuilds:[],notes:'',created:new Date().toISOString()};
- if(parent){for(const k of ['pools','messages','memories','events','usedBuilds','notes'])b[k]=structuredClone(parent[k]);if(parent.sandboxes)b.sandboxes=structuredClone(parent.sandboxes);if(parent.heroCard)b.heroCard=parent.heroCard;if(parent.codex)b.codex=structuredClone(parent.codex);if(parent.game)b.game=structuredClone(parent.game);b.sourceRevision=parent.revision;}
+ if(parent){for(const k of ['pools','messages','memories','events','usedBuilds','notes'])b[k]=structuredClone(parent[k]);if(parent.sandboxes)b.sandboxes=structuredClone(parent.sandboxes);if(parent.vesselPreset)b.vesselPreset=structuredClone(parent.vesselPreset);if(parent.heroCard)b.heroCard=parent.heroCard;if(parent.codex)b.codex=structuredClone(parent.codex);if(parent.game)b.game=structuredClone(parent.game);b.sourceRevision=parent.revision;}
  return b;
 }
 function validateState(s){
@@ -65,6 +65,7 @@ function validateState(s){
      }
     }
    }
+   if(b.vesselPreset!==undefined)vesselLoad(b.vesselPreset);
    if(b.heroCard!==undefined&&(!Array.isArray(b.codex)||!b.codex.some(r=>r?.id===b.heroCard&&r.kind==='actor')))fail('Missing protagonist card');
    if(b.codex!==undefined){
     const ids=new Set();
@@ -74,6 +75,7 @@ function validateState(s){
      ids.add(r.id);
      if(!text(r.title,'Record name',100).trim()||!text(r.source,'Record origin',500).trim())fail('Missing world record title or source');
      text(r.at,'Record time',60);
+     if(r.auto!==undefined&&typeof r.auto!=='boolean')fail('Invalid world template marker');
      if(r.live!==undefined){
       const l=r.live;
       if(!l||!b.game||!Number.isSafeInteger(l.turn)||l.turn<0||l.turn>b.game.turn||!Number.isSafeInteger(l.minute)||l.minute<0||l.minute>b.game.minute)fail('Invalid world clock');
@@ -126,6 +128,26 @@ function parseBackup(raw){
  const s=JSON.parse(raw,(key,value)=>{if(['__proto__','constructor','prototype'].includes(key))fail('Unsafe JSON key');return value;});
  return validateState(s);
 }
+// All load values are fictional scenario inputs. Check linked builds again on use and import.
+function vesselLoad(d){
+ if(!d||typeof d!=='object'||Object.keys(d).length!==14)fail('Invalid vessel profile');
+ for(const k of ['lineage','vessel'])if(!text(d[k],k,100).trim())fail('Name the species and vessel');
+ finite(d.frame,'Frame',.25,4);
+ for(const k of ['affinity','adaptation','stress','integrity','link'])finite(d[k],k,0,1);
+ finite(d.channels,'Channels',1,100);if(!Number.isInteger(d.channels))fail('Use whole channels');
+ finite(d.perChannel,'EU per channel',.001,1e6);
+ finite(d.capacity,'Rated capacity',.001,1e9);
+ for(const k of ['occupied','reserve','request'])finite(d[k],k,0,1e9);
+ const potential=d.channels*d.perChannel*d.frame;
+ const attuned=potential*d.affinity*d.adaptation;
+ const supported=attuned*(1-d.stress);
+ const intact=d.capacity*d.integrity,matched=intact*d.link;
+ const limit=Math.min(matched,supported),held=d.occupied+d.reserve;
+ const free=Math.max(0,limit-held),total=held+d.request;
+ const deficit=Math.max(0,total-limit),spare=Math.max(0,limit-total),ratio=limit?total/limit:0;
+ const status=!limit?'Unavailable':deficit>1e-9?'Overload':ratio>=.9?'Near limit':'Ready';
+ return {potential,attuned,supported,intact,matched,limit,held,free,total,deficit,spare,ratio,status};
+}
 function construction(x){
  const qi=finite(x.qi,'Qi allocation'),mana=finite(x.mana,'Mana allocation'),capacity=finite(x.capacity,'Vessel capacity',0.000001);
  const aux=finite(x.aux===undefined?0:x.aux,'Auxiliary allocation');
@@ -134,6 +156,10 @@ function construction(x){
  const input=qi+mana+aux;if(input<=0)fail('Allocate energy from at least one source');if(input>capacity+1e-9)fail('Vessel capacity exceeded');
  for(const k of ['vessel','element','form','destination','method','mode'])if(!text(x[k],k,100).trim())fail(k+' is required');
  if(!['Cast','Aura'].includes(x.mode))fail('Unknown manifestation mode');
+ if(x.vesselPreset!==undefined){
+  const d=x.vesselPreset,r=vesselLoad(d);
+  if(x.vessel!==d.vessel||Math.abs(input-d.request)>1e-9||Math.abs(capacity-r.free)>1e-9||r.deficit>1e-9||!r.free)fail('Species or vessel load changed. Review capacity.');
+ }
  const stages=[];
  let amount=input,efficiency=1;
  for(const [k,name] of [['control','Control'],['formEfficiency','Form'],['elementEfficiency','Element'],['methodEfficiency','Method'],['mixEfficiency','Mix'],['destinationEfficiency','Delivery']]){
@@ -263,6 +289,6 @@ function validateSkillRule(r){
  }else if(r.build!==undefined||r.review!==undefined)fail('Only a linked skill may contain a build');
  return r;
 }
-const api={triggerTypes,skillDefaults,skillRule,validateSkillRule,VERSION,ID,auxiliary,resources,disciplines,blank,ident,createCampaign,createBranch,validateState,parseBackup,construction,budget,commitBudget,adultEligibility,trigger,xp,rules};
+const api={vesselLoad,triggerTypes,skillDefaults,skillRule,validateSkillRule,VERSION,ID,auxiliary,resources,disciplines,blank,ident,createCampaign,createBranch,validateState,parseBackup,construction,budget,commitBudget,adultEligibility,trigger,xp,rules};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.AtlasCore=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

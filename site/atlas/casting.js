@@ -225,8 +225,8 @@ function sheets(c,b){
   'Actor & timeline':[['Campaign','Campaign ID','Timeline','Branch ID','Scene','Revision','Genre','Book','Character','Age','Location','Minute','Turn','HP','Stamina','Lifetime XP','Level','Gold','Opponent'],
    [c.title,c.id,b.label,b.id,b.scene,b.revision,c.genre,c.reference,c.character.name,c.character.age,g.place,g.minute,g.turn,g.hp,g.stamina,g.xp,E.level(g),g.gold,g.foe?.name]],
   'EU Pools':[['Source','Available EU','Linked active techniques'],...C.resources.map(k=>[poolTitle(k),b.pools[k],all.filter(p=>p.s.mode==='Active'&&(p.x?.[k]>0||p.x?.aux&&p.x.auxSource.toLowerCase()===k)).map(p=>p.s.name).join(', ')])],
-  'Build Queue':[['Skill','ID','Source mode','Qi EU','Mana EU','Extra','Extra EU','Element','Form','Method','Mode','Vessel','Capacity','Destination','Control','Form retention','Element retention','Method retention','Mix retention','Delivery retention','EU per tick','Ticks','Requested EU','Delivered EU','Upkeep EU','Effect EU','Allocated EU','Free EU','Approval'],
-   ...all.filter(p=>p.x).map(({s,r,x,energy:e})=>[s.name,s.id,r.resource,x.qi,x.mana,x.auxSource,x.aux,x.element,x.form,x.method,x.mode,x.vessel,x.capacity,x.destination,x.control,x.formEfficiency,x.elementEfficiency,x.methodEfficiency,x.mixEfficiency,x.destinationEfficiency,x.upkeep,x.turns,e.input,e.delivered,e.upkeep,e.effect,e.allocated,e.unassigned,r.source])],
+  'Build Queue':[['Skill','ID','Source mode','Qi EU','Mana EU','Extra','Extra EU','Element','Form','Method','Mode','Vessel','Capacity','Destination','Control','Form retention','Element retention','Method retention','Mix retention','Delivery retention','EU per tick','Ticks','Requested EU','Delivered EU','Upkeep EU','Effect EU','Allocated EU','Free EU','Approval','Species','Load ratio','Spare EU'],
+   ...all.filter(p=>p.x).map(({s,r,x,energy:e})=>[s.name,s.id,r.resource,x.qi,x.mana,x.auxSource,x.aux,x.element,x.form,x.method,x.mode,x.vessel,x.capacity,x.destination,x.control,x.formEfficiency,x.elementEfficiency,x.methodEfficiency,x.mixEfficiency,x.destinationEfficiency,x.upkeep,x.turns,e.input,e.delivered,e.upkeep,e.effect,e.allocated,e.unassigned,r.source,x.vesselPreset?.lineage,x.vesselPreset?C.vesselLoad(x.vesselPreset).ratio:null,x.vesselPreset?C.vesselLoad(x.vesselPreset).spare:null])],
   'Effect Budget':[['Skill','ID','Post-upkeep EU',...C.disciplines],...all.filter(p=>p.x).map(p=>[p.s.name,p.s.id,p.energy.effect,...C.disciplines.map(k=>p.x.effects?.find(d=>d.kind===k)?.eu??0)])],
   'Trigger Ledger':[['Skill','ID','Family','Evidence','Threshold','State','Cooldown ready','Uses so far','Source'],...all.map(p=>[p.s.name,p.s.id,p.r.triggerKind,p.m.evidence,p.r.threshold,p.m.recorded?'Proposed':p.readyNow&&p.propose?'Next use qualifies':'Waiting',!p.left,p.m.uses,p.r.source])],
   'XP Rules':[['Skill','ID','Base XP','Challenge','Contribution','Initial novelty','Loss per use','Uses today','Current novelty','Possible use XP','Current mastery'],...all.map(p=>[p.s.name,p.s.id,p.r.base,p.r.difficulty,p.r.contribution,p.r.novelty,p.r.decay,p.m.today,p.novelty,p.s.mode==='Active'?p.xp:0,Math.min(1,p.m.xp/p.r.required)])],
@@ -235,6 +235,10 @@ function sheets(c,b){
   'Cast History':[['Event','Skill at use','Skill ID','Turn','Minute','Ready minute','Spent EU','Delivered EU','Effect EU','Stamina','Trigger family','Evidence','Threshold','Proposed','Use XP','Victory XP','Charge split'],
    ...b.events.filter(e=>e.cast).slice(-9999).reverse().map(e=>{const v=e.cast;return [e.id,v.name,v.skill,e.engine?.turn,v.minute,v.ready,v.cost,v.delivered,v.effect,v.stamina,v.kind,v.count,v.threshold,v.candidate,v.xp,v.victory,JSON.stringify(v.demand)]})]
  };
+ if(b.vesselPreset){
+  const d=b.vesselPreset;
+  tables['Saved vessel load']=[['Measure','Value','Source'],...Object.entries(d).map(([k,v])=>[k,v,'Sandbox input']),...Object.entries(C.vesselLoad(d)).map(([k,v])=>[k,v,'Matrix result'])];
+ }
  if(b.sandboxes?.length)tables['Sandbox presets']=[['Scenario','Pool','Unit','EU per unit','Capacity','Opening','Reserve','Recovery','Requested EU'],...b.sandboxes.flatMap(s=>C.resources.map(k=>{
   const p=s.pools[k];return [s.code,k,p.unit,p.rate,p.capacity,p.opening,p.reserve,p.recovery,p.request];
  }))];

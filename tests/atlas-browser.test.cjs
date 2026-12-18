@@ -32,6 +32,8 @@ function exercise(){
   click('[data-action="go"][data-id="discover"]');
   click('.top [data-action="new"]');
   submit('#new-form',{title:'Browser fixture',age:25});
+  ok(branch().codex.length===8&&!branch().game,'automatic world setup');
+  const autoIDs=branch().codex.map(x=>x.id);
   panel('Turns');
   turn('start',{place:'Dock',faction:'City',source:'Test setup',gold:60});
   ok(branch().game.hp===30,'setup');
@@ -153,8 +155,10 @@ function exercise(){
   click('[data-tool="roll"]');click('[data-tool="record"]');ok(branch().codex.at(-1).kind==='dice','log dice');
   section('myth');input('#card-name','An old song');click('[data-tool="record"]');
   ok(packet().includes('An old song'),'GM has myth');section('codex');width('private codex');
-  click('[data-tool="reopen"]');input('#card-name','Winter song');click('[data-tool="record"]');
-  ok(branch().codex.length===2&&branch().codex.at(-1).title==='Winter song','edit codex');
+  const myth=branch().codex.find(x=>x.kind==='myth');
+  click('.w-entries [data-tool="reopen"][data-id="'+myth.id+'"]');input('#card-name','Winter song');click('[data-tool="record"]');
+  ok(branch().codex.length===9&&branch().codex.find(x=>x.id===myth.id).title==='Winter song','edit codex');
+  ok(autoIDs.every(id=>branch().codex.some(x=>x.id===id)),'renamed cards or earlier timeline lost');
   click('[data-sheet="Myth and worship"]');ok($q('#mx-title').textContent==='Myth and worship','world sheet');
   click('#mx-scenario [data-world="myth"]');section('story');
   input('#world-example','D20');click('[data-tool="template"]');width('template');
@@ -193,6 +197,45 @@ function exercise(){
   move('rules');section('reference');input('#sheet-select','Turn · Herb patches');
   ok($q('#mx-title').textContent==='Turn · Herb patches','turn sheet');
   click('#mx-scenario [data-world="ledger"]');width('ledger from matrix');
+  const unchanged=JSON.stringify(branch());
+  move('world');section('codex');
+  ok($q('.wl-summary').textContent.includes('2,880')&&document.querySelectorAll('.wl-jump button').length===8,'world library coverage');
+  click('[data-library="browse"]');width('preset library');
+  ok(document.querySelectorAll('.wl-categories button').length===12,'reference categories');
+  for(const k of Object.keys(AtlasWorldAtlas.groups)){
+   click('.wl-categories [data-group="'+k+'"]');
+   ok($q('.wl-pages').textContent.includes('240')&&document.querySelectorAll('.wl-items article').length===12,k+' catalogue');
+  }
+  click('[data-library="more"]');ok($q('.wl-pages').textContent.includes('13–24'),'library page');
+  input('#wl-query','unit-002');ok(document.querySelectorAll('.wl-items article').length===1,'unit search');
+  click('[data-library="pick"]');ok($q('#pool-unit').value==='Frost echo','library to pools');
+  move('world');section('catalogue');click('.wl-categories [data-group="herb"]');
+  input('#wl-area','Murim');ok($q('.wl-pages').textContent.includes('of 10'),'genre filter');
+  click('[data-library="pick"]');ok($q('#card-name').value.includes('ginseng'),'herb template');
+  ok(JSON.stringify(branch())===unchanged,'browsing or preview changed campaign');
+  move('energy');section('load');width('load');
+  click('[data-library="defaults"]');
+  ok($q('#vl-result').textContent.includes('80%'),'species math');
+  input('#vl-request',180);ok($q('#vl-send').disabled&&$q('#vl-result').textContent.includes('Overload'),'overload');
+  input('#vl-request',30);input('#vl-pool','mana');click('[data-library="save"]');
+  ok(branch().vesselPreset.request===30,'saved load');click('#vl-send');
+  ok($q('#mana').value==='30'&&$q('#capacity').value==='130'&&$q('#capacity').readOnly,'send to builder');
+  input('#mana',140);ok($q('#add-energy').disabled,'builder blocks overload');
+  input('#mana',30);click('#add-energy');ok(AtlasApp.getQueue()[0].vesselPreset.request===30,'linked capacity in queue');
+  section('load');input('#vl-species','2');input('#vl-vessel','4');
+  ok($q('#vl-lineage').value==='Gilded Mothfolk'&&$q('#vl-vesselName').value==='Mist Bone bell','both load selectors');
+  click('#vl-attach');ok($q('#mana').value==='30'&&$q('#vessel').value==='Mist Bone bell','apply to existing build');
+  move('rules');section('reference');input('#sheet-select','Library index');
+  ok($q('#mx-title').textContent==='Library index','library index');width('matrix index');
+  click('[data-tool="layout"][data-key="reader"]');click('.mx-rule [data-library="browse"]');ok(document.querySelectorAll('.wl-items article').length===1,'matrix to preset');
+  move('rules');section('reference');input('#sheet-select','Vessel load');click('#mx-scenario [data-library="limits"]');
+  ok($q('#vl-result').textContent.includes('Vessel limit'),'matrix to calculator');
+  move('rules');section('data');input('#gm-data-sheet','Saved vessel load');ok($q('#gm-values').textContent.includes('Human'),'live load');
+  for(const item of [...document.querySelectorAll('#nav button')]){
+   move(item.dataset.id);ok($q('#main').children.length>0&&$q('#nav [aria-current]').dataset.id===item.dataset.id,'navigation '+item.dataset.id);
+  }
+  move('library');click('[data-action="select"][data-id="'+campaignID+'"]');
+  ok(!branch().vesselPreset&&AtlasApp.getQueue().length===0,'campaign isolation after library');
   document.body.textContent='ATLAS_BROWSER_PASS';
  }catch(e){document.body.textContent='ATLAS_BROWSER_FAIL '+e.message+' '+document.getElementById('toast')?.textContent}
 }

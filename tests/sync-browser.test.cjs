@@ -5,6 +5,7 @@ const C=require('../site/atlas/core.js'),bundle=require('../tools/build-member.c
 const chrome=process.env.CHROME_BIN||['/usr/bin/google-chrome','/usr/bin/chromium','/usr/bin/chromium-browser'].find(file=>fs.existsSync(file)&&cp.spawnSync(file,['--version']).status===0);
 const origin='https://atlas-crossroads.diperegames.workers.dev';
 const seed=C.createCampaign({title:'Legacy campaign',age:23}),branch=C.createBranch('Main');
+seed.reference='Test reference';
 const W=require('../site/atlas/world-rules.js');
 W.save(branch,'myth',W.defaults('myth'),'Fixture');
 branch.sandboxes=[{code:'studio',pools:Object.fromEntries(C.resources.map(k=>[k,{...W.defaults('unit'),unit:'EU'}]))}];
@@ -46,6 +47,9 @@ async function exercise(step){
   check(localStorage.getItem('atlas.studio.member.71.v3')===null,'legacy member data retained');
   check(items()[0].branches[0].codex[0].kind==='myth'&&items()[0].branches[0].sandboxes[0].pools.spirit.opening===90,'world records dropped in sync');
   check(items()[0].branches[0].codex[1].live.stats.stockLeft===34&&items()[0].branches[0].events.at(-1).world.checked===2,'live world receipt lost in cloud');
+  const library=items()[0].branches[0].codex;
+  check(library.length===8&&library.find(r=>r.kind==='beast').source.includes('ref-HW01'),'member auto-fill or demo collision');
+  check(library[0].source==='Fixture'&&library[1].source==='Fixture','overwrote reviewed cards');
   if(step==='/old'){
    check(localStorage.getItem('atlas.studio.v3')==='guest','guest key changed');
    check(localStorage.getItem('atlas.studio.member.72.v3')===null,'other key changed');
@@ -120,7 +124,7 @@ test('Two browser profiles, a member migration, offline recovery, shared device 
  try{
   db.exec("INSERT INTO app VALUES(1,'fixture','unused')");
   const mock={'World Index':[['Fixture'],['Practice'],['ID','Type','Genre','Title','Links','Notes'],['HW01','A','Horror','Test reference','—','Example']].map(r=>r.map(v=>({v,f:''})))};
-  db.prepare('INSERT INTO releases VALUES(?,?)').run('studio38',zlib.gzipSync(bundle(mock)).toString('base64'));
+  db.prepare('INSERT INTO releases VALUES(?,?)').run('studio39',zlib.gzipSync(bundle(mock)).toString('base64'));
   for(const id of [71,72])db.prepare('INSERT INTO members VALUES(?,?,?,?)').run(id,'fixture'+id,'approved',0);
   for(const token of ['71','72','73'])db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(createHash('sha256').update(token).digest('base64url'),token==='72'?72:71,Math.floor(Date.now()/1000)+3600);
   await new Promise(r=>server.listen(0,'127.0.0.1',r));serverURL='http://127.0.0.1:'+server.address().port;

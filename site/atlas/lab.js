@@ -133,7 +133,7 @@ window.labView=()=>{
  '<section id="lx-page" tabindex="-1">'+banner(s)+'<nav class="lx-tabs" aria-label="Demo tools">'+Object.keys(pages).map(k=>action('tab',k,tab===k?'on':'','aria-pressed="'+(tab===k)+'" data-tab="'+k+'"')).join('')+'</nav>'+
  '<div id="lx-body">'+pages[tab](s)+'</div></section></div><input id="lx-file" type="file" accept=".json,application/json" hidden></div>';
 };
-function save(name,body){download(name+'.json',JSON.stringify(body,null,2))}
+function save(name,body){if(body?.schema==='atlas-studio')window.AtlasWorldAtlas.reconcile(body);download(name+'.json',JSON.stringify(body,null,2))}
 function redraw(scroll=false){
  if(route!=='lab')return;
  const before=$('lx-list')?.scrollTop||0;

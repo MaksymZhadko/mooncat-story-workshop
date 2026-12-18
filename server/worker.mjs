@@ -1,4 +1,4 @@
-/* ATLAS 3.8 • GitHub identity only. Credentials never pass through Pages. */
+/* ATLAS 3.9 • GitHub identity only. Credentials never pass through Pages. */
 import {clientKey,saveRequest} from './saves.mjs';
 const BASE='https://atlas-crossroads.diperegames.workers.dev',OWNER=112210705;
 const SHELF='https://maksymzhadko.github.io/mooncat-story-workshop/atlas/#lab';
@@ -29,7 +29,7 @@ function page(title,body,status=200,flow=null,sessionTag=null){
  const nonce=rand();
  const h=new Headers(security(nonce));if(flow)h.set('Set-Cookie',cookie('flow',flow,600));
  return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${safe(title)} · ATLAS</title>
- <style>*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0,#173139,transparent 55%),#10141b;color:#eeeae0;font:16px/1.6 system-ui;min-height:100vh}main{max-width:800px;margin:auto;padding:9vh 6vw}small{font:600 12px monospace;letter-spacing:2px;color:#a7dad0}h1,h2{font:normal clamp(36px,5vw,54px)/1.08 Georgia;margin:22px 0}h2{font-size:27px}p{color:#c1cbd5}a{color:#a7dad0}button,.button{display:inline-block;font:600 15px system-ui;border:0;border-radius:10px;padding:13px 16px;margin:5px 6px 6px 0;background:#a7dad0;color:#132a30;cursor:pointer;text-decoration:none}form{display:inline-block}article{padding:14px 0;border-bottom:1px solid #345}footer{margin-top:44px;padding-top:16px;border-top:1px solid #345;font-size:14px}b{overflow-wrap:anywhere}</style></head><body><main><small>ATLAS / CROSSROADS &nbsp; 3.8</small><h1>${safe(title)}</h1>${body}<footer><a href="/">Account</a> &nbsp; · &nbsp; <a href="${SHELF}">Public demo shelf ↗</a><p>Member campaigns autosave to your GitHub-linked account on Cloudflare. Public demos stay local. Your GitHub ID, username and access status identify your account. Never send an access token to the project owner.</p></footer></main>${sessionTag!==null?'<script nonce="'+nonce+'">try{const c=new BroadcastChannel("atlas-access");c.postMessage('+JSON.stringify(sessionTag)+');c.close()}catch{}</script>':''}</body></html>`,{status,headers:h});
+ <style>*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0,#173139,transparent 55%),#10141b;color:#eeeae0;font:16px/1.6 system-ui;min-height:100vh}main{max-width:800px;margin:auto;padding:9vh 6vw}small{font:600 12px monospace;letter-spacing:2px;color:#a7dad0}h1,h2{font:normal clamp(36px,5vw,54px)/1.08 Georgia;margin:22px 0}h2{font-size:27px}p{color:#c1cbd5}a{color:#a7dad0}button,.button{display:inline-block;font:600 15px system-ui;border:0;border-radius:10px;padding:13px 16px;margin:5px 6px 6px 0;background:#a7dad0;color:#132a30;cursor:pointer;text-decoration:none}form{display:inline-block}article{padding:14px 0;border-bottom:1px solid #345}footer{margin-top:44px;padding-top:16px;border-top:1px solid #345;font-size:14px}b{overflow-wrap:anywhere}</style></head><body><main><small>ATLAS / CROSSROADS &nbsp; 3.9</small><h1>${safe(title)}</h1>${body}<footer><a href="/">Account</a> &nbsp; · &nbsp; <a href="${SHELF}">Public demo shelf ↗</a><p>Member campaigns autosave to your GitHub-linked account on Cloudflare. Public demos stay local. Your GitHub ID, username and access status identify your account. Never send an access token to the project owner.</p></footer></main>${sessionTag!==null?'<script nonce="'+nonce+'">try{const c=new BroadcastChannel("atlas-access");c.postMessage('+JSON.stringify(sessionTag)+');c.close()}catch{}</script>':''}</body></html>`,{status,headers:h});
 }
 const stop=(msg,code=403)=>page('Access unavailable','<p>'+safe(msg)+'</p>',code);
 async function gh(url,body,token){
@@ -96,7 +96,7 @@ async function route(req,env){
  if(req.method==='GET'&&['/setup','/registered'].includes(p))return setup(req,env,url);
  if(p==='/favicon.ico')return new Response(null,{status:204});
  const a=await app(env);
- if(p==='/health')return Response.json({version:'3.8',configured:!!a},{headers:{'Cache-Control':'no-store'}});
+ if(p==='/health')return Response.json({version:'3.9',configured:!!a},{headers:{'Cache-Control':'no-store'}});
  if(!a)return stop('GitHub registration is pending. The public demos are available below.',503);
  if(req.method==='GET'&&['/login','/callback'].includes(p))return oauth(req,env,url,a);
  const t=read(req,'session'),digest=await hash(t);
@@ -137,7 +137,7 @@ async function route(req,env){
  }
  if(p==='/play'||p==='/matrix.json'){
   if(who.status!=='approved')return stop('An approved account is required.');
-  const release=await env.DB.prepare('SELECT payload FROM releases WHERE name=?').bind(p==='/play'?'studio38':'matrix').first();
+  const release=await env.DB.prepare('SELECT payload FROM releases WHERE name=?').bind(p==='/play'?'studio39':'matrix').first();
   if(!release)return stop('The member edition is being prepared.',503);
   const stream=new Response(bin(release.payload)).body.pipeThrough(new DecompressionStream('gzip'));
   if(p==='/matrix.json')return new Response(stream,{headers:{...security(),'Content-Type':'application/json','Content-Disposition':'attachment; filename="ATLAS_Rules_Data.json"'}});
