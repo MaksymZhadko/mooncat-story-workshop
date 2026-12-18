@@ -2,7 +2,7 @@ function render(){
  $('nav').innerHTML=nav.map(([id,icon,label])=>`<button data-action="go" data-id="${id}" class="${route===id?'active':''}" ${route===id?'aria-current="page"':''}><b aria-hidden="true">${icon}</b>${label}</button>`).join('');
  $('mobile-nav').innerHTML=nav.map(([id,icon,label])=>`<option value="${id}" ${route===id?'selected':''}>${label}</option>`).join('');$('page-name').textContent=nav.find(x=>x[0]===route)?.[2]||'ATLAS';
  $('storage-status').textContent=storageOK?(campaign()?'Saved on device · '+campaign().title:'No campaign selected · local only'):'Storage unavailable; export before leaving';
- $('main').innerHTML=({discover,library,play,memories,energy,progression,rules:rulesView,settings,sources,session:window.sessionView,patches:window.patchView}[route]||discover)();
+ $('main').innerHTML=({discover,lab:window.labView,access:window.accessView,library,play,memories,energy,progression,rules:rulesView,settings,sources,session:window.sessionView,patches:window.patchView}[route]||discover)();
  renderQueue();renderTable();window.renderPatchResults?.();if($('reader'))$('reader').scrollTop=$('reader').scrollHeight;
 }
 function packet(){

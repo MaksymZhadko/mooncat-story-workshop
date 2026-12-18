@@ -1,14 +1,16 @@
 # Moon Cat Story Workshop
 
-[Open ATLAS Studio 3.2](https://maksymzhadko.github.io/mooncat-story-workshop/atlas/) · [GM, campaign and reconciliation guide](docs/ATLAS_3_2.md)
+[Play Crossroads](https://maksymzhadko.github.io/mooncat-story-workshop/atlas/#lab) · [Member accounts](https://atlas-crossroads.diperegames.workers.dev/) · [Release notes and instructions](docs/ATLAS_3_3.md)
+
+[Open ATLAS Studio 3.3](https://maksymzhadko.github.io/mooncat-story-workshop/atlas/) · [GM, campaign and reconciliation guide](docs/ATLAS_3_2.md)
 
 [Open the live workshop](https://maksymzhadko.github.io/mooncat-story-workshop/)
 
-A local-first workshop for continuity, campaign memories, resources, narrative testing and release preparation. The public website is an empty tool shell. Private play history is imported on your device.
+A local-first workshop for continuity, campaign memories, resources, narrative testing and release preparation. The public site includes fictional playtests. Personal workspaces start empty. Private play history is imported on your device.
 
 ## Start now
 
-Open the published workshop, then choose **New story** or **Import workshop JSON**. If you have the personal download package, import `private/audit.json` locally. The separate personal HTML contains private data and must not be published. Use **Save on this device** explicitly, then **Export private backup** after important edits. Imported files are not uploaded. There is no automatic cloud sync, account connection or AI generation service.
+Open the published workshop, then choose **New story** or **Import workshop JSON**. If you have the personal download package, import `private/audit.json` locally. The separate personal HTML contains private data and must not be published. Use **Save on this device** explicitly, then **Export private backup** after important edits. Imported files are not uploaded. Member sign-in is optional. There is no automatic cloud sync or connected AI generation service.
 
 Private packages may include a workbook and audit JSON. Review coverage is stated per session. Blank review fields do not mean a story passed.
 

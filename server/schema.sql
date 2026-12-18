@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS app (slot INTEGER PRIMARY KEY CHECK(slot=1),client TEXT NOT NULL,secret TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS members (id INTEGER PRIMARY KEY,login TEXT NOT NULL,status TEXT NOT NULL CHECK(status IN('new','pending','approved','denied','revoked')),changed INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS sessions (digest TEXT PRIMARY KEY,member INTEGER NOT NULL REFERENCES members(id),expires INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS by_expiry ON sessions(expires);
+CREATE TABLE IF NOT EXISTS releases (name TEXT PRIMARY KEY,payload TEXT NOT NULL);

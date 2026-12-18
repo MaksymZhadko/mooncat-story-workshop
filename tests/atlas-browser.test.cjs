@@ -14,6 +14,22 @@ function exercise(){
  const panel=t=>click('[data-panel="'+t+'"]');
  try{
   ok(AtlasApp.getState().campaigns.length===0,'personal data in app');
+  click('[data-action="go"][data-id="lab"]');
+  ok(document.querySelectorAll('.lx-book').length===18,'demo count');
+  ok(document.documentElement.scrollWidth<=innerWidth,'lab width');
+  click('[data-tab="Test matrix"]');ok($q('#lx-summary').textContent.startsWith('54 checks'),'matrix');
+  submit('#lx-matrix',{q:'D20',roll:1});ok($q('#lx-summary').textContent.startsWith('3 checks'),'text search');
+  click('[data-tab="Order"]');click('[data-lab="down"][data-code="D20"]');
+  ok($q('.lx-order button').dataset.code==='NEON','reorder');
+  click('[data-tab="GM prep"]');ok(!$q('#lx-body').textContent.includes('The pressure'),'hidden GM');
+  click('[data-lab="reveal"]');ok($q('#lx-body').textContent.includes('The pressure'),'GM reveal');
+  click('[data-tab="Play"]');click('#lx-spend');
+  for(let i=0;i<3;i++)click('[data-lab="act"][data-choice="0"]');
+  ok($q('#lx-body').textContent.includes('50 XP'),'ending');
+  ok(AtlasApp.getState().campaigns.length===0,'contaminated campaigns');
+  click('[data-action="go"][data-id="access"]');
+  ok($q('#main').textContent.includes('GitHub access'),'access tab');
+  click('[data-action="go"][data-id="discover"]');
   click('.top [data-action="new"]');
   submit('#new-form',{title:'Browser fixture',age:25});
   panel('Turns');

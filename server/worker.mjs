@@ -1,0 +1,144 @@
+/* ATLAS 3.3 • GitHub identity only. Credentials never pass through Pages. */
+const BASE='https://atlas-crossroads.diperegames.workers.dev',OWNER=112210705;
+const SHELF='https://maksymzhadko.github.io/mooncat-story-workshop/atlas/#lab';
+const enc=new TextEncoder(),now=()=>Math.floor(Date.now()/1000);
+const bytes=s=>enc.encode(s),str=b=>new TextDecoder().decode(b);
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_');
+const bin=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+const rand=()=>b64(crypto.getRandomValues(new Uint8Array(32)));
+const hash=async x=>b64(await crypto.subtle.digest('SHA-256',bytes(x)));
+const aes=env=>crypto.subtle.importKey('raw',bin(env.APP_WRAP_KEY),'AES-GCM',false,['encrypt','decrypt']);
+async function seal(env,scope,obj){
+ const iv=crypto.getRandomValues(new Uint8Array(12));
+ return b64(iv)+'.'+b64(await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:bytes(scope)},await aes(env),bytes(JSON.stringify(obj))));
+}
+async function unseal(env,scope,value){
+ const [iv,data]=value.split('.');
+ return JSON.parse(str(await crypto.subtle.decrypt({name:'AES-GCM',iv:bin(iv),additionalData:bytes(scope)},await aes(env),bin(data))));
+}
+const cookie=(name,v,age)=>'__Host-atlas-'+name+'='+v+'; Max-Age='+age+'; Path=/; Secure; HttpOnly; SameSite=Lax';
+const read=(req,key)=>(req.headers.get('Cookie')||'').split(/; */).find(c=>c.startsWith('__Host-atlas-'+key+'='))?.split('=')[1]||'';
+const safe=s=>String(s).replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
+const security=(nonce='')=>({'Cache-Control':'private, no-store','Content-Type':'text/html; charset=utf-8','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer','Permissions-Policy':'camera=(),microphone=(),geolocation=()','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; script-src "+(nonce?"'nonce-"+nonce+"'":"'none'")+"; base-uri 'none'; frame-ancestors 'none'; form-action 'self' https://github.com; connect-src 'self'"});
+function redirect(location,cookies=[]){
+ const h=new Headers(security());h.set('Location',location);for(const c of cookies)h.append('Set-Cookie',c);
+ return new Response(null,{status:303,headers:h});
+}
+function page(title,body,status=200,flow=null){
+ const h=new Headers(security());if(flow)h.set('Set-Cookie',cookie('flow',flow,600));
+ return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${safe(title)} · ATLAS</title>
+ <style>*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0,#173139,transparent 55%),#10141b;color:#eeeae0;font:16px/1.6 system-ui;min-height:100vh}main{max-width:800px;margin:auto;padding:9vh 6vw}small{font:600 12px monospace;letter-spacing:2px;color:#a7dad0}h1,h2{font:normal clamp(36px,5vw,54px)/1.08 Georgia;margin:22px 0}h2{font-size:27px}p{color:#c1cbd5}a{color:#a7dad0}button,.button{display:inline-block;font:600 15px system-ui;border:0;border-radius:10px;padding:13px 16px;margin:5px 6px 6px 0;background:#a7dad0;color:#132a30;cursor:pointer;text-decoration:none}form{display:inline-block}article{padding:14px 0;border-bottom:1px solid #345}footer{margin-top:44px;padding-top:16px;border-top:1px solid #345;font-size:14px}b{overflow-wrap:anywhere}</style></head><body><main><small>ATLAS / CROSSROADS &nbsp; 3.3</small><h1>${safe(title)}</h1>${body}<footer><a href="/">Account</a> &nbsp; · &nbsp; <a href="${SHELF}">Public demo shelf ↗</a><p>Campaigns stay on this device. Sign-in stores your GitHub ID, username, review status and a temporary session. Never send an access token to the project owner.</p></footer></main></body></html>`,{status,headers:h});
+}
+const stop=(msg,code=403)=>page('Access unavailable','<p>'+safe(msg)+'</p>',code);
+async function gh(url,body,token){
+ const headers={Accept:'application/json','User-Agent':'ATLAS-Crossroads'};
+ if(body)headers['Content-Type']='application/json';
+ if(token)headers.Authorization='Bearer '+token;
+ const res=await fetch(url,{method:body?'POST':'GET',headers,body:body?JSON.stringify(body):undefined,redirect:'error',signal:AbortSignal.timeout(12000)});
+ if(!res.ok)throw Error('Identity service unavailable');
+ return res.json();
+}
+const app=env=>env.DB.prepare('SELECT client,secret FROM app WHERE slot=1').first();
+async function proof(req,env,url,kind){
+ try{
+  const p=await unseal(env,'flow',read(req,'flow'));
+  if(p.exp>now()&&p.kind===kind&&url.searchParams.get('state')===p.state&&/^[a-zA-Z0-9_-]{4,256}$/.test(url.searchParams.get('code')||''))return p;
+ }catch{}
+ return null;
+}
+async function setup(req,env,url){
+ if(await app(env))return redirect('/');
+ if(url.pathname==='/setup'){
+  const state=rand(),flow=await seal(env,'flow',{state,exp:now()+600,kind:'register'});
+  const manifest={name:'ATLAS Crossroads by Mooncat',url:BASE+'/',redirect_url:BASE+'/registered',callback_urls:[BASE+'/callback'],description:'Sign in to request access to the ATLAS member studio. No repository permissions.',public:true,hook_attributes:{url:BASE+'/unused',active:false},default_permissions:{},default_events:[],request_oauth_on_install:false};
+  return page('Register the GitHub sign-in','<p>One-time setup for MaksymZhadko. GitHub will create an identity app without repository access. No installation or token entry is required.</p><form method="post" action="https://github.com/settings/apps/new?state='+state+'"><input type="hidden" name="manifest" value="'+safe(JSON.stringify(manifest))+'"><button>Register on GitHub</button></form>',200,flow);
+ }
+ if(!await proof(req,env,url,'register'))return stop('Setup expired. Start again from /setup.');
+ const x=await gh('https://api.github.com/app-manifests/'+url.searchParams.get('code')+'/conversions',{});
+ if(x.owner?.id!==OWNER||!x.client_id||!x.client_secret||(x.external_url&&new URL(x.external_url).origin!==BASE))return stop('Only the project owner can complete registration.');
+ const encrypted=await seal(env,'github:'+x.client_id,x.client_secret);
+ await env.DB.prepare('INSERT OR IGNORE INTO app(slot,client,secret) VALUES(1,?,?)').bind(x.client_id,encrypted).run();
+ return redirect('/?registered=1',[cookie('flow','',0)]);
+}
+async function oauth(req,env,url,a){
+ if(url.pathname==='/login'){
+  const state=rand(),verifier=rand(),flow=await seal(env,'flow',{state,verifier,exp:now()+600,kind:'login'});
+  const params=new URLSearchParams({client_id:a.client,redirect_uri:BASE+'/callback',state,code_challenge:await hash(verifier),code_challenge_method:'S256',allow_signup:'false',prompt:'select_account'});
+  return redirect('https://github.com/login/oauth/authorize?'+params,[cookie('flow',flow,600)]);
+ }
+ const p=await proof(req,env,url,'login');
+ if(!p)return stop('The sign-in expired or was cancelled. Start again from Account.');
+ const secret=await unseal(env,'github:'+a.client,a.secret);
+ const auth=await gh('https://github.com/login/oauth/access_token',{client_id:a.client,client_secret:secret,code:url.searchParams.get('code'),redirect_uri:BASE+'/callback',code_verifier:p.verifier});
+ if(!auth.access_token)return stop('GitHub did not complete sign-in. Please retry.');
+ const u=await gh('https://api.github.com/user',null,auth.access_token);
+ if(!Number.isSafeInteger(u.id)||u.id<1||!u.login||u.type!=='User')return stop('A personal GitHub identity is required.');
+ const token=rand(),until=now()+28800;
+ const batch=[
+  env.DB.prepare('INSERT INTO members(id,login,status,changed) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET login=excluded.login').bind(u.id,u.login,u.id===OWNER?'approved':'new',now()),
+  env.DB.prepare('DELETE FROM sessions WHERE expires<=? OR digest=?').bind(now(),await hash(read(req,'session'))),
+  env.DB.prepare('INSERT INTO sessions(digest,member,expires) VALUES(?,?,?)').bind(await hash(token),u.id,until)
+ ];
+ await env.DB.batch(batch);
+ return redirect('/',[cookie('flow','',0),cookie('session',token,28800)]);
+}
+async function route(req,env){
+ const url=new URL(req.url),p=url.pathname;
+ if(url.origin!==BASE)return stop('Use the official address.',404);
+ if(!['GET','POST'].includes(req.method))return stop('Method unavailable.',405);
+ if(req.method==='GET'&&['/setup','/registered'].includes(p))return setup(req,env,url);
+ if(p==='/favicon.ico')return new Response(null,{status:204});
+ const a=await app(env);
+ if(p==='/health')return Response.json({version:'3.3',configured:!!a},{headers:{'Cache-Control':'no-store'}});
+ if(!a)return stop('GitHub registration is pending. The public demos are available below.',503);
+ if(req.method==='GET'&&['/login','/callback'].includes(p))return oauth(req,env,url,a);
+ const t=read(req,'session'),digest=await hash(t);
+ const who=t&&await env.DB.prepare('SELECT id,login,status FROM members JOIN sessions ON member=id WHERE digest=? AND expires>?').bind(digest,now()).first();
+ if(!who)return p==='/'&&req.method==='GET'?page('Your member studio','<p>Sign in with GitHub to request the complete rules matrix. The owner reviews requests privately. You can play all 18 demos without signing in.</p><a class="button" href="/login">Sign in with GitHub ↗</a><p>ATLAS requests your public account identity. No repository, email or campaign access is required.</p>'):stop('Please sign in first.',401);
+ const admin=who.id===OWNER,csrf=await hash('form:'+t);
+ const form=(to,text,id='')=>'<form method="post" action="/'+to+'"><input type="hidden" name="proof" value="'+csrf+'"><input type="hidden" name="member" value="'+id+'"><button>'+text+'</button></form>';
+ if(req.method==='POST'){
+  if(req.headers.get('Origin')!==BASE||!req.headers.get('content-type')?.startsWith('application/x-www-form-urlencoded')||Number(req.headers.get('Content-Length')??99999)>2048)return stop('Unexpected submission.');
+  const d=await req.formData();
+  if(d.get('proof')!==csrf)return stop('Reload your account page before submitting.');
+  if(p==='/logout'){
+   await env.DB.prepare('DELETE FROM sessions WHERE digest=?').bind(digest).run();
+   return redirect('/',[cookie('session','',0),cookie('flow','',0)]);
+  }
+  if(p==='/request'&&!admin&&who.status==='new'){
+   await env.DB.prepare("UPDATE members SET status='pending',changed=? WHERE id=? AND status='new'").bind(now(),who.id).run();
+   return redirect('/');
+  }
+  const id=Number(d.get('member')),next=({'/approve':'approved','/deny':'denied','/revoke':'revoked'})[p];
+  if(!admin||!next||id===OWNER||!Number.isSafeInteger(id)||id<=0)return stop('Owner review required.');
+  const stmt=env.DB.prepare("UPDATE members SET status=?,changed=? WHERE id=? AND status IN ('pending','approved','denied','revoked')").bind(next,now(),id);
+  if(next==='revoked')await env.DB.batch([stmt,env.DB.prepare('DELETE FROM sessions WHERE member=?').bind(id)]);
+  else await stmt.run();
+  return redirect('/');
+ }
+ if(p==='/play'||p==='/matrix.json'){
+  if(who.status!=='approved')return stop('An approved account is required.');
+  const release=await env.DB.prepare('SELECT payload FROM releases WHERE name=?').bind(p==='/play'?'studio':'matrix').first();
+  if(!release)return stop('The member edition is being prepared.',503);
+  const stream=new Response(bin(release.payload)).body.pipeThrough(new DecompressionStream('gzip'));
+  if(p==='/matrix.json')return new Response(stream,{headers:{...security(),'Content-Type':'application/json','Content-Disposition':'attachment; filename="ATLAS_Rules_Data.json"'}});
+  const nonce=rand();
+  // Only our bounded, prebuilt release is rendered here. Namespace all local saves by stable account ID.
+  const body=(await new Response(stream).text()).replaceAll('<script>','<script nonce="'+nonce+'">').replaceAll("'atlas.studio.","'atlas.studio.member."+who.id+".");
+  return new Response(body,{headers:security(nonce)});
+ }
+ if(p!=='/')return stop('Unknown page.',404);
+ const statuses={pending:'Request received. The owner has not yet reviewed your account.',denied:'The project owner declined access.',revoked:'Access has been revoked.',new:'Request the complete ATLAS rules matrix for this account.',approved:'You can open the member edition with all 65 worksheets.'};
+ let body='<small>@'+safe(who.login)+' · '+safe(who.status.toUpperCase())+'</small><p>'+statuses[who.status]+'</p>';
+ if(who.status==='new')body+=form('request','Request access');
+ if(who.status==='approved')body+='<a class="button" href="/play#lab">Open member Test Lab</a> <a class="button" href="/matrix.json">Download matrix</a>';
+ body+=form('logout','Sign out');
+ if(admin){
+  const records=(await env.DB.prepare("SELECT id,login,status FROM members WHERE id<>? AND status<>'new' ORDER BY changed DESC").bind(OWNER).all()).results;
+  body+='<h2>Review access</h2><p>Approve only accounts you recognize. Revoking access ends their server sessions. Copies already downloaded remain with the recipient.</p>';
+  if(!records.length)body+='<p>No requests yet.</p>';
+  for(const x of records)body+='<article><b>@'+safe(x.login)+' · '+x.id+'</b> &nbsp; '+safe(x.status)+'<br>'+(x.status==='approved'?form('revoke','Revoke',x.id):form('approve','Approve',x.id)+(x.status==='pending'?form('deny','Deny',x.id):''))+'</article>';
+ }
+ return page(admin?'Owner dashboard':'Your account',body);
+}
+export default {async fetch(request,env){try{return await route(request,env)}catch{return stop('The request could not be completed. Return to Account to retry.',502)}}};
