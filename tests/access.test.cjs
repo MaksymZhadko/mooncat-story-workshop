@@ -52,6 +52,10 @@ test('GitHub registration, authenticated session, request, owner approval, expir
   assert.equal((await submit(owner,'/approve',71)).status,303);
   const testBody="<body><script>const key='atlas.studio.v3'</script></body>";
   db.prepare('INSERT INTO releases VALUES(?,?)').run('studio310',zlib.gzipSync(testBody).toString('base64'));
+  const matrix={'Social · Emotional baseline':[[{v:'Joy',f:''}]]};
+  db.prepare('INSERT INTO releases VALUES(?,?)').run('matrix310',zlib.gzipSync(JSON.stringify(matrix)).toString('base64'));
+  assert.deepEqual(await (await call('/matrix.json',user)).json(),matrix);
+  assert.match(await (await call('/',user)).text(),/100 worksheets/);
   const member=await call('/play',user);assert.equal(member.status,200);
   const html=await member.text();assert.match(html,/atlas.studio.member.71.v3/);assert.match(html,/nonce=/);
   assert.ok(!member.headers.has('Access-Control-Allow-Origin'));
@@ -64,6 +68,9 @@ test('GitHub registration, authenticated session, request, owner approval, expir
   assert.notEqual(U.cacheKey,O.cacheKey);assert.notEqual(U.proof,O.proof);
   const record=C.createCampaign({title:'A private playtest',name:'Lin',age:26});
   const b=C.createBranch('Main');record.branches=[b];record.activeBranch=b.id;
+  const Social=require('../site/atlas/social.js');
+  b.game=require('../site/atlas/engine.js').start({place:'Inn',source:'Fixture',faction:'City',hp:30,maxHp:30,stamina:100,gold:5,xp:0,minute:500,months:12,days:30});
+  Social.add(b,Social.person(Social.presets[1],'Sample NPC'));
   const id=record.id,put={campaign:record,base:0};
   assert.equal((await sync('',U,'list')).status,401);
   assert.equal((await sync(owner,U,'write',put)).status,403);
@@ -79,7 +86,9 @@ test('GitHub registration, authenticated session, request, owner approval, expir
   assert.equal((await sync(owner,O,'read',{id})).status,404);
   assert.deepEqual((await(await sync(owner,O,'list')).json()).saves,[]);
   assert.equal((await sync(owner,O,'read',{id,owner:U.id})).status,400);
-  assert.equal((await sync(owner,O,'write',{...put,campaign:{...record,title:'Separate owner save'}})).status,200);
+  const separate=structuredClone(record);separate.title='Separate owner save';separate.branches[0].social.people[0].name='Second NPC';
+  assert.equal((await sync(owner,O,'write',{...put,campaign:separate})).status,200);
+  assert.deepEqual((await(await sync(owner,O,'read',{id})).json()).campaign,separate);
   const user2=await sign(71),U2=await config(user2);assert.equal(U2.cacheKey,U.cacheKey);assert.notEqual(U2.proof,U.proof);
   const restored=await sync(user2,U2,'read',{id});assert.equal(restored.status,200);
   assert.deepEqual((await restored.json()).campaign,record);

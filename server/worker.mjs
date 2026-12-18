@@ -137,10 +137,10 @@ async function route(req,env){
  }
  if(p==='/play'||p==='/matrix.json'){
   if(who.status!=='approved')return stop('An approved account is required.');
-  const release=await env.DB.prepare('SELECT payload FROM releases WHERE name=?').bind(p==='/play'?'studio310':'matrix').first();
+  const release=await env.DB.prepare('SELECT payload FROM releases WHERE name=?').bind(p==='/play'?'studio310':'matrix310').first();
   if(!release)return stop('The member edition is being prepared.',503);
   const stream=new Response(bin(release.payload)).body.pipeThrough(new DecompressionStream('gzip'));
-  if(p==='/matrix.json')return new Response(stream,{headers:{...security(),'Content-Type':'application/json','Content-Disposition':'attachment; filename="ATLAS_Rules_Data.json"'}});
+  if(p==='/matrix.json')return new Response(stream,{headers:{...security(),'Content-Type':'application/json','Content-Disposition':'attachment; filename="ATLAS_3_10_Rules_Matrix.json"'}});
   const nonce=rand();
   // Only our bounded, prebuilt release is rendered here. Namespace all local saves by stable account ID.
   const cfg={id:who.id,login:who.login,proof:await hash('sync:'+t),tag:await hash('tag:'+t),cacheKey:await clientKey(env,who.id)};
@@ -149,10 +149,10 @@ async function route(req,env){
   return new Response(body.replace('<body>','<body>'+boot),{headers:security(nonce)});
  }
  if(p!=='/')return stop('Unknown page.',404);
- const statuses={pending:'Request received. The owner has not yet reviewed your account.',denied:'The project owner declined access.',revoked:'Access has been revoked.',new:'Request the complete ATLAS rules matrix for this account.',approved:'You can open the member edition with all 86 worksheets.'};
+ const statuses={pending:'Request received. The owner has not yet reviewed your account.',denied:'The project owner declined access.',revoked:'Access has been revoked.',new:'Request the complete ATLAS rules matrix for this account.',approved:'You can open the member edition with all 100 worksheets.'};
  let body='<small>@'+safe(who.login)+' · '+safe(who.status.toUpperCase())+'</small><p>'+statuses[who.status]+'</p>';
  if(who.status==='new')body+=form('request','Request access');
- if(who.status==='approved')body+='<p>ATLAS automatically syncs campaign changes across devices for this account. Open your campaign on your original device first to upload older member saves. Wait for “Synced” before switching devices.</p><a class="button" href="/play#library">My campaigns</a> <a class="button" href="/play#lab">Open member Test Lab</a> <a class="button" href="/matrix.json">Download matrix</a>';
+ if(who.status==='approved')body+='<p>ATLAS automatically syncs campaign changes across devices for this account. Open your campaign on your original device first to upload older member saves. Wait for “Synced” before switching devices.</p><a class="button" href="/play#library">My campaigns</a> <a class="button" href="/play#social">Social life</a> <a class="button" href="/play#lab">Open member Test Lab</a> <a class="button" href="/matrix.json">Download matrix</a>';
  body+=form('logout','Sign out');
  if(admin){
   const records=(await env.DB.prepare("SELECT id,login,status FROM members WHERE id<>? AND status<>'new' ORDER BY changed DESC").bind(OWNER).all()).results;

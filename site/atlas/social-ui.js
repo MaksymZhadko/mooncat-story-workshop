@@ -91,15 +91,14 @@ const profileFields=(p,t,lab)=>block('Emotions & needs',fields(emotions,p.mood,'
 function scene(b,s,p,lab){
  const demo=lab?S.person(getPreset(labID),'Rowan','NPC00000001'):null;
  if(lab)p=demo;
- const available=S.scenes.filter(x=>!lab||!['keep','break'].includes(x[0]));
- const choices=available.map(([k,label])=>[k,label]);
- const filter=!lab?s.promises.filter(q=>q.who===p.id&&q.status==='Pending'):[];
+ const choices=S.scenes.map(([k,label])=>[k,label]);
+ const filter=lab?[{id:'example',text:'Return a borrowed map'}]:s.promises.filter(q=>q.who===p.id&&q.status==='Pending');
  const perspective=lab?draftSelector(labID)+hint('Rowan · '+p.role+' · '+p.voice):selectNPC(s)+select('so-to','Who initiates?',[['player','Me'],...names(s).filter(([id])=>id!==p.id)],target)+
  (p.boundary?hint('Respect these limits · '+p.boundary,true):'');
  const main=card(lab?'Test a scene':'Plan a scene',perspective+
  grid(select('so-kind','Action',choices,lab?'listen':mode),select('so-mode','Setting',S.approaches.map(([k],i)=>[String(i),k]),'1'))+
  `<div id="so-new-promise" hidden>${field('so-text','What am I promising?','Describe a specific commitment',lab?'Return a borrowed map':'',160)}${num('so-hours','Due in game hours',24,1,8760,1)}</div>
- <div id="so-old-promise" hidden>${select('so-promise','Open promise',[['','Choose a commitment'],...filter.map(q=>[q.id,q.text])],pending)}${hint('Only confirm fulfillment after it actually happened in the story.')}</div>`+
+ <div id="so-old-promise" hidden>${select('so-promise','Open promise',[['','Choose a commitment'],...filter.map(q=>[q.id,q.text])],lab?'example':pending)}${hint('Only confirm fulfillment after it actually happened in the story.')}</div>`+
  (lab?grid(num('so-visits','Earlier contacts today',0,0,100,1),num('so-hour','Time of day · hour',12,0,23,1))+profileFields(p,S.tie(p.id),false):
  hint('An NPC scene is a GM choice. Only the selected NPC’s view of the initiator changes. Activities model social effects only.'))+
  row(ref('willing'),ref('practice'),ref('standing')),refs(S.sceneName,'Situations'));
@@ -116,6 +115,7 @@ function inputs(d,lab){
   Object.assign(t,gather(d,bonds,'bond-'),{count:d['so-visits']});
   b={game:E.start({place:'Courtyard',minute:60*d['so-hour'],source:'Sample',hp:30,maxHp:30,stamina:100,gold:0,xp:0,faction:'City',days:30,months:12})};
   S.add(b,p,t);who=p.id;
+  if(['keep','break'].includes(d['so-kind']))b.social.promises.push({id:'example',text:'Return a borrowed map',who,due:b.game.minute+60,status:'Pending',result:''});
  }
  const a={type:'social',who,to:lab?'player':d['so-to'],scene:d['so-kind']+'-'+d['so-mode'],hours:d['so-hours'],text:d['so-text'],promise:d['so-promise']};
  return {b,a};
@@ -131,7 +131,9 @@ function preview(){
  try{
   if(!$('so-scene').checkValidity())throw Error('Check the highlighted values.');
   const {b,a}=inputs(d,lab),r=S.preview(b,a),{h}=r.interaction;
+  const scene=S.situation(r.a.scene),faction=b.game.factions.find(f=>f.id===r.after.faction);
   el.innerHTML=`<div class="so-quote">${esc(h.cue)}</div>`+pair('Time',r.a.minutes+' min')+
+   (scene.standing&&faction&&a.to==='player'?pair('Public · '+faction.name,signed(h.delta.standing)+' standing'):'')+
    pair('Openness',h.openness+' / 100')+bar(h.openness/100)+pair('Response',h.engaged?'Engaged':'Declined')+
    pair('Effective intensity',h.impact+'%')+
    (h.engaged&&!h.impact?hint('Daily gains exhausted. Try another game day.'):!h.engaged?hint('The NPC declines. Confirming still spends time.'):'' )+

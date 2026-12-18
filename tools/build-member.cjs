@@ -17,12 +17,20 @@ function bundle(matrix,library){
  if(!html.includes('window.AtlasCloud=')||html.includes('src="./')||!html.includes('id="patch-data" type="application/json">null'))throw Error('Unexpected member shell');
  return html;
 }
+// The member account download and the in-app reference ship together.
+function fullMatrix(matrix){
+ const C=require('../site/atlas/core.js'),W=require('../site/atlas/world-rules.js'),M=require('../site/atlas/turn-matrix.js');
+ const L=require('../site/atlas/load-matrix.js'),S=require('../site/atlas/social.js');
+ return C.rules({...matrix,...W.cached,...M.sheets,...L.sheets,...S.sheets});
+}
 module.exports=bundle;
+module.exports.fullMatrix=fullMatrix;
 if(require.main===module){
  const json=file=>JSON.parse(fs.readFileSync(file,'utf8'));
  const matrix=json(process.argv[2]),library=json(process.argv[3]);
  if(!matrix||!library||library.stories?.length!==18)throw Error('Missing member matrix or story library');
- const output=zlib.gzipSync(bundle(matrix,library),{level:9}).toString('base64');
+ const content=process.argv[4]==='--matrix'?JSON.stringify(fullMatrix(matrix)):bundle(matrix,library);
+ const output=zlib.gzipSync(content,{level:9}).toString('base64');
  if(output.length>1900000)throw Error('Member bundle exceeds the release storage budget');
  process.stdout.write(output);
 }

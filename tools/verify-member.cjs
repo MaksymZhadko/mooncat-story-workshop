@@ -11,10 +11,25 @@ const world=F.catalog(library.stories,data),T=require('../site/atlas/world-turns
 const Social=require('../site/atlas/social.js');
 const extended=C.rules({...data,...W.cached,...TM.sheets,...L.sheets,...Social.sheets});
 assert.equal(Object.keys(extended).length,100);
+assert.deepEqual(require('./build-member.cjs').fullMatrix(data),extended);
+let socialChecks=0;
+function socialCheck(c,b,person){
+ Social.add(b,person);
+ const op=Social.prepare(b,{who:person.id,scene:'listen-1'}),p=Social.preview(b,op);
+ const prior=b.game,r=E.resolve(prior,op);
+ const ev={id:C.ident('EVT'),status:'confirmed',source:'Test',at:'',text:r.text,engine:{type:op.type,action:op,turn:r.game.turn,minutes:r.minutes,xp:r.xp,date:E.date(r.game)}};
+ b.game=r.game;b.events.push(ev);T.advance(b,prior,ev,r.facts);assert.equal(ev.world.checked,8);
+ assert.deepEqual(person,p.after);assert.equal(b.social.through,b.game.turn);
+ C.parseBackup(JSON.stringify({...C.blank(),campaigns:[c]}));socialChecks++;
+}
 for(const s of library.stories){
  const sample=S.inspiration(s);
  const fresh=H.campaign(s,H.blank(s));
  S.addToRun(fresh,s);assert.equal(fresh.branches[0].codex.length,8);
+ for(const npc of s.companions){
+  const p=Social.person(Social.presets[socialChecks%240],npc.name);
+  Object.assign(p,{role:npc.role,goal:npc.goal,voice:npc.voice});socialCheck(fresh,fresh.branches[0],p);
+ }
  const p=S.setup(s);p.worldSet=sample;
  const live=S.create(p).branches[0],prior=live.game,op={type:'wait',minutes:1440},result=E.resolve(prior,op);
  live.game=result.game;
@@ -49,12 +64,15 @@ for(const ref of world.books){
  const ev={id:C.ident('EVT'),status:'confirmed',source:'Test',at:'',text:r.text,engine:{type:a.type,action:a,turn:1,minutes:r.minutes,xp:r.xp,date:E.date(r.game)}};
  b.game=r.game;b.events.push(ev);T.advance(b,old,ev,r.facts);
  assert.equal(ev.world.checked,8);assert.ok(b.codex.every(r=>r.live.turn===1));
+ socialCheck(c,b,Social.person(Social.presets[match.index],'Book test'));
  C.parseBackup(JSON.stringify({...C.blank(),campaigns:[c]}));
 }
 assert.equal(mapped.size,200);
-for(const [i,row] of data['Genre Profiles'].slice(3).entries()){
- const c=C.createCampaign({title:'Fixture',age:null,genre:row[1].v}),b=C.createBranch('Profile '+i);
+for(const [i,genre] of [...data['Genre Profiles'].slice(3).map(row=>row[1].v),...F.themes].entries()){
+ const c=C.createCampaign({title:'Fixture',age:null,genre}),b=C.createBranch('Profile '+i);
  c.activeBranch=b.id;c.branches.push(b);assert.equal(world.fill(c),8);
+ b.game=E.start({place:'Dock',source:'Test',faction:'City',hp:30,maxHp:30,stamina:90,gold:0,xp:0,minute:500,months:12,days:30});
+ socialCheck(c,b,Social.person(Social.presets[world.resolve(c).index],'Genre test'));
 }
 assert.equal(extended['Library index'].length-1,2880);
 let actions=0,proposals=0,spends=0;
@@ -103,4 +121,5 @@ assert.equal(refs.length,200);assert.equal(powers.size,253);assert.equal(all.len
 assert.equal(new Set(all).size,253);assert.ok(all.every(k=>powers.has(k)));
 assert.equal(data['Genre Profiles'].length-3,12);
 assert.equal(new Set(refs.map(r=>r[2].v)).size,20);
-console.log({worksheets:Object.keys(extended).length,presets:extended['Library index'].length-1,bookTurns:mapped.size,scenarios:scenarios.length,formulas,actions,proposals,spends,books:refs.length,genres:new Set(refs.map(r=>r[2].v)).size,linked:all.length,unique:new Set(all).size,concepts:powers.size,invalid:all.filter(k=>!powers.has(k))});
+assert.equal(socialChecks,272);
+console.log({socialChecks,worksheets:Object.keys(extended).length,presets:extended['Library index'].length-1,bookTurns:mapped.size,scenarios:scenarios.length,formulas,actions,proposals,spends,books:refs.length,genres:new Set(refs.map(r=>r[2].v)).size,linked:all.length,unique:new Set(all).size,concepts:powers.size,invalid:all.filter(k=>!powers.has(k))});

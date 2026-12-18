@@ -232,7 +232,9 @@ function exercise(){
   ok($q('#vl-result').textContent.includes('Vessel limit'),'matrix to calculator');
   move('rules');section('data');input('#gm-data-sheet','Saved vessel load');ok($q('#gm-values').textContent.includes('Human'),'live load');
   move('social');section('sandbox');width('social sandbox');
-  input('#so-profile','P240');input('#so-kind','aid');
+  input('#so-profile','P240');input('#so-kind','keep');
+  ok($q('#so-result').textContent.includes('settled')&&!branch().social,'sample commitment');
+  input('#so-kind','aid');
   ok($q('#so-result').textContent.includes('Openness')&&!branch().social,'sandbox isolation');
   section('people');click('[data-tool="add-npc"]');width('people editor');
   input('#so-profile','P2');click('[data-tool="template-npc"]');
