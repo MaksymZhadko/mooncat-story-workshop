@@ -4,9 +4,9 @@
 const U=window.AtlasUI,W=window.AtlasWorldRules,S=window.AtlasStories,T=window.AtlasSkillActions;
 const {card,pair,hint,num,field,select,refs}=U;
 const stories=window.CrossroadsLibrary.stories,book=code=>stories.find(s=>s.code===code);
-const tabs=[['story','Story builder'],...Object.entries(W.models).filter(([k])=>k!=='unit').map(([k,m])=>[k,m.label]),['codex','Codex']];
+const tabs=[['story','Story builder'],...Object.entries(W.models).filter(([k])=>k!=='unit').map(([k,m])=>[k,m.label]),['codex','World library'],['ledger','Turn analysis']];
 const steps=['World','Appearance','Stats & EU','Mythology','Review'];
-const destinations={monster:'Start encounter',herb:'Add harvest to inventory',device:'Register item',ailment:'Apply condition'};
+const liveUI=window.AtlasTurnUI,L=window.AtlasWorldTurns;
 const names=C.resources.map(k=>k[0].toUpperCase()+k.slice(1));
 let scope,plan,step,source,drafts,editing,origins;
 function reset(){
@@ -15,7 +15,7 @@ function reset(){
 function ensure(){if(scope!==U.scope())reset()}
 function template(k,code){
  const s=book(code);
- if(k==='story'){plan=S.setup(s);step=0}
+ if(k==='story'){plan=S.setup(s);if(s)plan.worldSet=S.inspiration(s);step=0}
  else{drafts[k]=s?S.inspiration(s)[k]:W.defaults(k);delete editing[k];origins[k]=s?.code||''}
 }
 function open(k,code,el){
@@ -58,14 +58,30 @@ function examples(k){
  ${s?'<div class="w-caption"><span>'+esc(s.genre+' · '+s.world.region)+'</span><button type="button" class="t-link" data-pool-story="'+esc(s.code)+'">View story pools ↗</button></div>':''}
  </section>`;
 }
+function selectCard(id){
+ const k=ui.section;
+ if(!id)template(k,'');
+ else{
+  const r=branch()?.codex?.find(x=>x.id===id&&x.kind===k);if(!r)return;
+  W.evaluate(k,r.inputs);drafts[k]=structuredClone(r.inputs);origins[k]='';
+  if(k==='dice'){drafts.dice.first=drafts.dice.second=0;delete editing[k]}else editing[k]=r.id;
+ }
+ render();
+}
 function editor(k){
- if(!drafts[k])template(k,source);
+ if(!drafts[k]){
+  template(k,source);
+  const r=branch()?.codex?.find(x=>x.kind===k&&x.title===drafts[k].name?.trim());
+  if(r&&k!=='dice'){editing[k]=r.id;drafts[k]=structuredClone(r.inputs)}
+ }
  const m=W.models[k],d=drafts[k],live=branch(),id=editing[k];
+ const current=live?.codex?.find(x=>x.id===id);
+ const command=L.options(current||{kind:k,inputs:d}).find(([a])=>a==='apply');
  const helper=k==='monster'&&live?.game?button('combat-stats','Use my GM attack and armor','small'):
-  k==='dice'&&live?.codex?.some(r=>r.kind==='actor')?select('check-actor','Use a physical check bonus',[['','Choose an actor'],...live.codex.filter(r=>r.kind==='actor').map(r=>[r.id,r.title+' · '+r.value.modifier])],''):'';
+  k==='dice'&&live?.codex?.some(r=>r.kind==='actor')?select('check-actor','Use a physical check bonus',[['','Choose an actor'],...live.codex.filter(r=>r.kind==='actor').map(r=>[r.id,r.title+' · '+(r.live?.stats.bonus??r.value.modifier)])],''):'';
  const roll=k==='dice'?'<div class="t-row">'+[4,6,8,10,12,20,30,100].map(n=>button('faces','d'+n,'small','data-n="'+n+'"')).join('')+'</div>':'';
  return `<div class="t-cols"><form data-calc id="world-edit" data-key="${live?esc(T.guard()):''}">
- ${examples(k)}
+ ${liveUI.editorHead(k,id)}${examples(k)}
  <div class="w-head"><h2>${esc(m.sheet)}</h2>${hint(m.summary)}${roll}${helper}</div>
  ${sections(k,d)}
  </form>
@@ -76,19 +92,19 @@ function editor(k){
  ${card(live?'Save to timeline':'Sandbox only',live?
   hint(campaign().title+' · '+live.label)+field('w-source','Source or decision','Where did this come from?',id?live.codex?.find(z=>z.id===id)?.source||'':'Player review · '+(book(origins[k])?.title||'World studio'),500)+
   '<div class="t-row">'+button('record',id?'Save changes':k==='dice'?'Log roll in GM':'Save to codex','primary')+(id?button('duplicate','Save as new'):'')+'</div>'+
-  (destinations[k]?(live.game?'<div class="w-act">'+hint('A separate GM action changes your campaign immediately after confirmation.')+button('apply',destinations[k],'t-full')+'</div>':'<button data-action="go" data-id="session">Set up local GM</button>'):'')+
-  '<button type="button" class="t-link" data-section="codex">Open codex →</button>':
+  (command?(live.game?'<div class="w-act">'+hint('Confirmation saves the card and resolves one GM turn. Save any edits before using a linked card.')+button('apply',command[1],'t-full')+'</div>':'<button data-action="go" data-id="session">Set up local GM</button>'):'')+
+  '<button type="button" class="t-link" data-section="codex">Open world library →</button>':
   hint('Unsaved drafts last until you reload or change timelines. Export a copy, or create a campaign to keep records.')+'<button type="button" data-section="story">Build a story</button>')}
  </aside></div>`;
 }
 function codex(){
  const records=branch()?.codex||[];
- return card('World codex',hint(branch()?campaign().title+' · '+branch().label+' · '+records.length+' saved records. A world record preserves your example and the results you reviewed.':'Open a campaign to keep a codex on that timeline.')+
+ return liveUI.libraryIntro()+card('World library',hint(branch()?campaign().title+' · '+branch().label+' · '+records.length+' saved records. Each saved card follows the GM clock. Original inputs stay in Details.':'Open a campaign to keep a codex on that timeline.')+
  '<div class="t-row">'+button('codex-json','Export records','small',records.length?'':'disabled')+'<button data-section="actor">New actor</button><button data-section="myth">Add a myth</button></div>'+
  '<div class="t-grid w-entries">'+[...records].reverse().map(x=>{
   const m=W.models[x.kind];
   return '<article class="t-item"><div class="t-over">'+esc(m.label)+'</div><h3>'+esc(x.title)+'</h3>'+
-   hint(x.source)+'<details class="t-detail"><summary>Details and results</summary>'+
+   liveUI.info(x)+hint(x.source)+'<details class="t-detail"><summary>Details and results</summary>'+
    m.inputs.map(f=>pair(f.label,x.inputs[f.id])).join('')+m.outputs.map(f=>pair(f.label,W.format(x.value[f.id],f.unit))).join('')+
    hint(x.at+' · '+x.id)+'</details>'+
    button('reopen',x.kind==='dice'?'Set up a new roll':'Edit record','small','data-id="'+esc(x.id)+'"')+'</article>';
@@ -99,7 +115,7 @@ function storyPanel(s){
  return `<div class="tool tool-world">${card(esc(m.name),'<div class="t-over">'+esc(m.deity+' · '+m.domain)+'</div><p>'+esc(m.origin)+'</p>'+
   hint(m.dissent)+pair('Local rite',m.rite)+pair('Mystery',m.hook)+pair('Beast',i.beast.name)+pair('Realm',i.realm.stage+' → '+i.realm.next)+
   '<div class="t-row"><button class="primary" data-world="story" data-code="'+esc(s.code)+'">Build a new story</button><button data-pool-story="'+esc(s.code)+'">Sandbox pools</button></div>'+
-  '<div class="t-row">'+tabs.slice(1,-1).map(([k,n])=>'<button class="small" data-world="'+k+'" data-code="'+esc(s.code)+'">'+n+'</button>').join('')+'</div>'+
+  '<div class="t-row">'+tabs.slice(1,-2).map(([k,n])=>'<button class="small" data-world="'+k+'" data-code="'+esc(s.code)+'">'+n+'</button>').join('')+'</div>'+
   hint('Optional world material. Opening a template leaves your current playtest intact.'))}</div>`;
 }
 function worldStep(d){
@@ -126,7 +142,7 @@ function mythStep(){
 }
 function review(d){
  const a=plan.actor;
- return card('Opening chapter','<h3>'+esc(d.title)+'</h3>'+pair('World',d.genre+' · '+d.region)+pair('Location',d.place)+pair('Faction',d.faction)+
+ return (plan.story?card('World library',U.check('w-set','Include six world records',!!plan.worldSet)+hint('Companion, enemy, herb, affliction, device and realm. Encounters, conditions and inventory still require your decision.')):'')+card('Opening chapter','<h3>'+esc(d.title)+'</h3>'+pair('World',d.genre+' · '+d.region)+pair('Location',d.place)+pair('Faction',d.faction)+
   '<p>'+esc(d.premise)+'</p>'+hint(d.world)+'<p>'+esc(d.opening)+'</p>')+
  card('My character',pair('Name',a.name)+pair('Identity',[a.lineage,a.role,a.pronouns,d.age].filter(x=>x!=='').join(' · '))+hint([a.height,a.build,a.skin,a.hair,a.eyes,a.pose,a.garb,a.marks].filter(Boolean).join(' · '))+hint(a.motive)+
  pair('HP / Stamina / Gold',[d.hp,d.stamina,d.gold].join(' / '))+C.resources.map((k,i)=>pair(names[i],d[k]===''?'Unknown':fmt(d[k])+' EU')).join(''))+
@@ -169,9 +185,10 @@ const ui=U.views.world={section:'story',mount:output,
   const k=ui.section;
   if(el.id==='check-actor'&&type==='change'&&el.value){
    const r=branch().codex.find(x=>x.id===el.value&&x.kind==='actor');
-   drafts.dice.modifier=W.evaluate('actor',r.inputs).modifier;$('card-modifier').value=drafts.dice.modifier;output();return;
+   drafts.dice.modifier=r.live?.stats.bonus??W.evaluate('actor',r.inputs).modifier;$('card-modifier').value=drafts.dice.modifier;output();return;
   }
   if(!el.name||!el.form||!['world-plan','world-edit'].includes(el.form.id))return;
+  if(el.name==='w-set'){if(type==='change'){plan.worldSet=el.checked?S.inspiration(book(plan.story)):null;render()}return}
   if(el.name==='w-myth'){if(type==='change'){plan.useMyth=el.checked;render()}return}
   const [p,key]=el.name.split('-'),d=p==='card'?drafts[k]:plan[p];
   if(!d||!Object.hasOwn(d,key))return;
@@ -216,15 +233,19 @@ const ui=U.views.world={section:'story',mount:output,
   if(!branch()||form.dataset.key!==T.guard())throw Error('Timeline changed. Reopen this entry.');
   const note=$('w-source').value.trim();if(!note)throw Error('Enter a source or decision');
   if(a==='apply'){
-   const action=W.action(k,d);
-   const details=Object.entries(action).filter(([n])=>n!=='type').map(([n,v])=>n+' '+v).join(' · ');
-   if(confirm(destinations[k]+' in '+campaign().title+' / '+branch().label+'?\n'+details+'\nThis will change the current GM state.')){
-    T.commit({...action,source:(note+' · '+d.name).slice(0,500)},form.dataset.key);
+   const prior=branch().codex?.find(x=>x.id===editing[k]);
+   if(prior&&W.models[k].inputs.some(f=>d[f.id]!==prior.inputs[f.id]))throw Error('Save your changes before resolving a turn');
+   const r=prior||L.createEntry(k,d,note);
+   if(liveUI.apply(r,form.dataset.key,'apply',!prior)){
+    editing[k]=r.id;render();
    }
    return;
   }
   let saved;
-  if(updateBranch(b=>{saved=W.save(b,k,d,note,a==='record'?editing[k]:null)})){
+  if(updateBranch((b,c)=>{
+   saved=W.save(b,k,d,note,a==='record'?editing[k]:null);
+   if(b.heroCard===saved.id)c.character.name=saved.title;
+  })){
    if(k==='dice')d.first=d.second=0;else editing[k]=saved.id;
    render();toast('Saved · '+saved.title);
   }
@@ -232,7 +253,7 @@ const ui=U.views.world={section:'story',mount:output,
 window.worldView=()=>{
  ensure();const k=ui.section;
  return U.tabs('world','World studio','<span>'+(branch()?.codex?.length||0)+' records</span><button type="button" class="t-link" data-world="unit">EU pools ↗</button>',tabs,k,
-   k==='story'?wizard():k==='codex'?codex():editor(k));
+   k==='story'?wizard():k==='codex'?codex():k==='ledger'?liveUI.ledger():editor(k));
 };
-window.AtlasWorldUI={open,storyPanel,reset};
+window.AtlasWorldUI={open,storyPanel,reset,selectCard};
 })();

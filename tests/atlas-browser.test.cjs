@@ -166,6 +166,33 @@ function exercise(){
   move('world');section('herb');click('[data-tool="apply"]');
   ok(branch().game.items.length===1&&branch().game.items[0].qty===6,'world to GM');
   section('monster');click('[data-tool="apply"]');ok(branch().game.foe?.hp===22,'encounter');
+  const entry=kind=>branch().codex.find(r=>r.kind===kind);
+  ok(branch().codex.length===8&&entry('herb').live.stats.stockLeft===20,'six live records');
+  move('session');panel('Combat');turn('attack');
+  ok(entry('monster').live.stats.hp===branch().game.foe.hp,'live monster HP');
+  turn('flee');ok(entry('monster').live.status==='Disengaged','flee state');
+  move('world');section('ledger');width('world analysis');
+  ok($q('.wt-receipt').textContent.includes('flee'),'turn receipt');
+  click('[data-wt="table"]');ok($q('#gm-values').textContent.includes('Disengaged'),'live campaign matrix');
+  input('#gm-data-sheet','Turn calculations');ok($q('#gm-values').textContent.includes('Turn · Actors'),'turn calculations');
+  move('library');width('library');
+  click('[data-world-library="'+campaign().id+'"]');width('world records');
+  ok($q('.wt-live'),'live library visible');
+  click('[data-wt="apply"][data-card="'+entry('realm').id+'"]');
+  ok(entry('realm').live.stats.gain===5,'meditation');
+  click('[data-wt="apply"][data-card="'+entry('device').id+'"]');
+  click('[data-wt="activate"][data-card="'+entry('device').id+'"]');
+  ok(entry('device').live.stats.charge===28,'device charge');
+  click('[data-wt="apply"][data-card="'+entry('ailment').id+'"]');
+  ok(entry('ailment').live.stats.active===1,'condition applied');
+  move('session');panel('Turns');turn('wait',{minutes:1440});
+  ok(entry('ailment').live.status==='Expired'&&entry('herb').live.stats.stockLeft===26,'one midnight');
+  const saved=AtlasCore.parseBackup(localStorage.getItem('atlas.studio.v3'));
+  const current=saved.campaigns.find(c=>c.id===saved.selected).branches[0];
+  ok(current.codex.every(r=>r.live.turn===current.game.turn)&&current.events.at(-1).world.checked===8,'save world with turn');
+  move('rules');section('reference');input('#sheet-select','Turn · Herb patches');
+  ok($q('#mx-title').textContent==='Turn · Herb patches','turn sheet');
+  click('#mx-scenario [data-world="ledger"]');width('ledger from matrix');
   document.body.textContent='ATLAS_BROWSER_PASS';
  }catch(e){document.body.textContent='ATLAS_BROWSER_FAIL '+e.message+' '+document.getElementById('toast')?.textContent}
 }

@@ -54,6 +54,25 @@ function setup(catalog){
   ...Object.fromEntries(C.resources.map(k=>[k,s?.hero[k]??'']))};
  return {scene,actor,myth:book?.myth||W.defaults('myth'),useMyth:!!book,story:s?.code||''};
 }
+const living=['beast','monster','herb','ailment','device','realm'];
+function populate(b,sample,source){
+ let count=0;
+ for(const k of living){
+  const d=sample[k];
+  if(b.codex?.some(r=>r.kind===k&&r.title===d.name.trim()))continue;
+  W.save(b,k,d,source);count++;
+ }
+ return count;
+}
+function addToRun(c,story){
+ const data=inspiration(story),b=c.branches.find(x=>x.id===c.activeBranch);
+ if(!data||!b||b.codex?.length)return;
+ const source='Crossroads world library · '+story.code;
+ b.heroCard=W.save(b,'actor',{...data.actor,name:c.character.name},source).id;
+ W.save(b,'myth',data.myth,source+' · in-world belief');
+ populate(b,data,source);
+ C.validateState({...C.blank(),campaigns:[c],selected:c.id});
+}
 function create(plan){
  const {actor,scene:d,myth,useMyth}=plan;
  for(const k of ['title','genre','region','place','faction','premise'])if(!d[k]?.trim())throw Error('Complete '+k+' first');
@@ -66,14 +85,15 @@ function create(plan){
  c.source=source;
  for(const k of C.resources)b.pools[k]=d[k]===''?null:d[k];
  b.game=E.start({place:d.place,faction:d.faction,source,hp:d.hp,maxHp:d.hp,stamina:d.stamina,gold:d.gold,xp:0,minute:d.minute,months:d.months,days:d.days});
- W.save(b,'actor',{...actor,home:d.region,faction:d.faction},source);
+ b.heroCard=W.save(b,'actor',{...actor,home:d.region,faction:d.faction},source).id;
  if(useMyth)W.save(b,'myth',myth,source+' · in-world belief');
+ if(plan.worldSet)populate(b,plan.worldSet,source+' · world library');
  if(d.opening?.trim())b.messages.push({id:C.ident('MSG'),at:new Date().toISOString(),source,role:'gm',text:d.opening.trim(),status:'confirmed'});
  C.validateState({...C.blank(),campaigns:[c],selected:c.id});
  return c;
 }
 // Some of the demo codes are also IDs in the independent World Index.
 const referenceKey=id=>'ref-'+id;
-const api={lore,inspiration,mythText,setup,create,referenceKey};
+const api={lore,inspiration,mythText,setup,create,referenceKey,living,populate,addToRun};
 if(local)module.exports=api;else root.AtlasStories=api;
 })(globalThis);

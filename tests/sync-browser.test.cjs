@@ -9,6 +9,13 @@ const W=require('../site/atlas/world-rules.js');
 W.save(branch,'myth',W.defaults('myth'),'Fixture');
 branch.sandboxes=[{code:'studio',pools:Object.fromEntries(C.resources.map(k=>[k,{...W.defaults('unit'),unit:'EU'}]))}];
 seed.activeBranch=branch.id;seed.branches=[branch];
+const E=require('../site/atlas/engine.js'),L=require('../site/atlas/world-turns.js');
+W.save(branch,'herb',W.defaults('herb'),'Fixture');
+const oldGame=E.start({place:'Inn',source:'Fixture',faction:'Guard',hp:30,maxHp:30,stamina:99,gold:5,xp:0,minute:500,months:12,days:30});
+const act={type:'wait',minutes:1440},result=E.resolve(oldGame,act);
+branch.game=result.game;
+const event={id:C.ident('EVT'),text:result.text,source:'Fixture',status:'confirmed',at:new Date().toISOString(),engine:{type:act.type,action:act,turn:1,minutes:result.minutes,xp:0,date:E.date(result.game)}};
+branch.events.push(event);L.advance(branch,oldGame,event,result.facts);
 const initial={...C.blank(),selected:seed.id,campaigns:[seed]};
 test('Member build contains no account credentials or offline backup',()=>{
  const html=bundle({A:['</script>']});
@@ -38,6 +45,7 @@ async function exercise(step){
   check(items().length===1&&items()[0].title==='Legacy campaign','unexpected account data');
   check(localStorage.getItem('atlas.studio.member.71.v3')===null,'legacy member data retained');
   check(items()[0].branches[0].codex[0].kind==='myth'&&items()[0].branches[0].sandboxes[0].pools.spirit.opening===90,'world records dropped in sync');
+  check(items()[0].branches[0].codex[1].live.stats.stockLeft===34&&items()[0].branches[0].events.at(-1).world.checked===2,'live world receipt lost in cloud');
   if(step==='/old'){
    check(localStorage.getItem('atlas.studio.v3')==='guest','guest key changed');
    check(localStorage.getItem('atlas.studio.member.72.v3')===null,'other key changed');
@@ -112,7 +120,7 @@ test('Two browser profiles, a member migration, offline recovery, shared device 
  try{
   db.exec("INSERT INTO app VALUES(1,'fixture','unused')");
   const mock={'World Index':[['Fixture'],['Practice'],['ID','Type','Genre','Title','Links','Notes'],['HW01','A','Horror','Test reference','—','Example']].map(r=>r.map(v=>({v,f:''})))};
-  db.prepare('INSERT INTO releases VALUES(?,?)').run('studio37',zlib.gzipSync(bundle(mock)).toString('base64'));
+  db.prepare('INSERT INTO releases VALUES(?,?)').run('studio38',zlib.gzipSync(bundle(mock)).toString('base64'));
   for(const id of [71,72])db.prepare('INSERT INTO members VALUES(?,?,?,?)').run(id,'fixture'+id,'approved',0);
   for(const token of ['71','72','73'])db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(createHash('sha256').update(token).digest('base64url'),token==='72'?72:71,Math.floor(Date.now()/1000)+3600);
   await new Promise(r=>server.listen(0,'127.0.0.1',r));serverURL='http://127.0.0.1:'+server.address().port;

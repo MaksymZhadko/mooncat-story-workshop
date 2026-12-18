@@ -152,7 +152,14 @@ function save(b,kind,d,source,prior){
  const prev=prior&&cards.find(x=>x.id===prior&&x.kind===kind);
  if(prior&&!prev)throw Error('Reopen the record on this timeline');
  const item={id:prior||C.ident(kind==='actor'?'ACT':'FCT'),kind,title:d.name.trim(),inputs,value,source:source.trim(),at};
- if(prev)cards[cards.indexOf(prev)]=item;else cards.push(item);
+ if(prev){
+  if(prev.live){
+   const s=prev.live.stats;
+   if((s.item||s.active||s.engaged)&&(prev.title!==item.title||['type','heal','power','drain','charge','wear'].some(k=>prev.inputs[k]!==inputs[k])))throw Error('Save a new card to change a linked identity or equipment rating');
+   item.live=prev.live;
+  }
+  cards[cards.indexOf(prev)]=item;
+ }else cards.push(item);
  const summary=model.outputs.map(f=>f.label+' '+format(value[f.id],f.unit)).join(' · ');
  const e={id:C.ident('EVT'),at,source:item.id+' · '+item.source,status:'confirmed',text:(prev?'Edited ':'Recorded ')+model.label+' · '+item.title+' · '+summary};
  b.events.push(e);

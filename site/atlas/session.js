@@ -85,13 +85,13 @@ function reviewHTML(){
 }
 window.sessionView=function(){
  const b=branch();if(!b)return noCampaign();const g=b.game;
- return `<div class="r-session">${head(g)}${tab==='Continuity'?continuity():!g?setup():`
+ return `<div class="r-session">${head(g)}${g?window.AtlasTurnUI.ribbon(b):''}${tab==='Continuity'?continuity():!g?setup():`
  ${!g.hp?'<div class="notice">Incapacitated. Rest or use a remedy.</div>':''}
  ${g.foe&&tab!=='Combat'&&tab!=='Turns'?'<div class="notice">Encounter active. <button data-panel="Combat">Return to combat</button></div>':''}
  ${b.events.at(-1)?.engine?`<div role="status" class="r-outcome">${esc(b.events.at(-1).text)}</div>`:''}
  ${({Turns:turns,Inventory:inventory,World:world,Combat:combat,Skills:skills})[tab](g)}`}</div>`;
 };
-function commit(a,key){
+function commit(a,key,entry){
  if(!branch()||guard()!==key)throw Error('Timeline changed. Review the current state.');
  if(a.type==='award'&&branch().events.some(e=>e.engine?.xp>0&&window.AtlasFactors.key(e.id)===window.AtlasFactors.key(a.source)))throw Error('This event already granted XP');
  const initial=a.type==='start',b=branch();
@@ -115,10 +115,14 @@ function commit(a,key){
  const event={id,at,text:r.text,source:a.source||'Local GM · '+a.type,status:'confirmed',engine:{type:a.type,action:a,date:E.date(r.game),minutes:r.minutes,xp:r.xp,turn:r.game.turn}};
  if(updateBranch(target=>{
   if(a.type==='award'&&a.review)event.award=a.review;
+  const old=target.game;
+  window.AtlasWorldTurns.attach(target,entry,a);
   target.game=r.game;target.events.push(event);
   target.messages.push({id:C.ident('MSG'),role:'gm',status:'confirmed',source:id,at,text:r.text});
+  if(!initial)window.AtlasWorldTurns.advance(target,old,event,r.facts);
   if(['travel','learn','convert','faction'].includes(a.type)||r.xp>0)target.memories.push({id:C.ident('MEM'),kind:'Long-term',status:'confirmed',source:id,at,text:E.date(r.game)+' · '+r.text});
- }))toast('Saved turn '+r.game.turn+' · '+E.date(r.game));
+ })){toast('Saved turn '+r.game.turn+' · '+E.date(r.game));return true}
+ return false;
 }
 window.AtlasSkillActions={guard,commit,skills};
 document.addEventListener('submit',ev=>{

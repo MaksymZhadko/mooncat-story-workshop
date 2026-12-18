@@ -169,8 +169,8 @@ function dataPanel(){
  const b=branch();
  if(!b?.game)return live();
  return card('Campaign data',hint(campaign().title+' · '+b.label+' · '+b.game.turn+' turns. Current values come directly from this timeline. A dash means that a value is unknown or inapplicable. History lists the latest 9,999 entries.')+
-  '<div class="t-grid">'+select('gm-data-sheet','Campaign sheet',[...A.sheetNames,...(b.codex?.length?['World codex']:[]),...(b.sandboxes?.length?['Sandbox presets']:[])])+field('gm-data-filter','Filter rows','Skill, source or event ID')+'</div>'+
-  '<div id="gm-data-body"></div><div class="t-row">'+button('export','Export campaign matrix')+button('live','Manage live skills')+'</div>'+
+  '<div class="t-grid">'+select('gm-data-sheet','Campaign sheet',[...A.sheetNames,...(b.codex?.length?['World codex',...window.AtlasWorldTurns.tableNames]:[]),...(b.sandboxes?.length?['Sandbox presets']:[])])+field('gm-data-filter','Filter rows','Skill, source or event ID')+'</div>'+
+  '<div id="gm-data-body"></div><button type="button" data-world="ledger" class="t-link">Open turn analysis ↗</button><div class="t-row">'+button('export','Export campaign matrix')+button('live','Manage live skills')+'</div>'+
   hint('The JSON export contains readable private data. Keep it safe. Use a campaign checkpoint to restore play.'));
 }
 function dataTable(page=0){

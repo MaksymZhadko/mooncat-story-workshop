@@ -21,7 +21,7 @@ function createCampaign(input){
 }
 function createBranch(label,parent){
  const b={id:ident('BRN'),label:text(label||'Main timeline','Branch label',100),parent:parent?parent.id:null,revision:0,scene:ident('SCN'),pools:{qi:null,mana:null},messages:[],memories:[],events:[],usedBuilds:[],notes:'',created:new Date().toISOString()};
- if(parent){for(const k of ['pools','messages','memories','events','usedBuilds','notes'])b[k]=structuredClone(parent[k]);if(parent.sandboxes)b.sandboxes=structuredClone(parent.sandboxes);if(parent.codex)b.codex=structuredClone(parent.codex);if(parent.game)b.game=structuredClone(parent.game);b.sourceRevision=parent.revision;}
+ if(parent){for(const k of ['pools','messages','memories','events','usedBuilds','notes'])b[k]=structuredClone(parent[k]);if(parent.sandboxes)b.sandboxes=structuredClone(parent.sandboxes);if(parent.heroCard)b.heroCard=parent.heroCard;if(parent.codex)b.codex=structuredClone(parent.codex);if(parent.game)b.game=structuredClone(parent.game);b.sourceRevision=parent.revision;}
  return b;
 }
 function validateState(s){
@@ -65,6 +65,7 @@ function validateState(s){
      }
     }
    }
+   if(b.heroCard!==undefined&&(!Array.isArray(b.codex)||!b.codex.some(r=>r?.id===b.heroCard&&r.kind==='actor')))fail('Missing protagonist card');
    if(b.codex!==undefined){
     const ids=new Set();
     if(!Array.isArray(b.codex)||b.codex.length>500)fail('Limit the world codex to 500 entries per timeline');
@@ -73,10 +74,18 @@ function validateState(s){
      ids.add(r.id);
      if(!text(r.title,'Record name',100).trim()||!text(r.source,'Record origin',500).trim())fail('Missing world record title or source');
      text(r.at,'Record time',60);
-     for(const fields of [r.inputs,r.value]){
+     if(r.live!==undefined){
+      const l=r.live;
+      if(!l||!b.game||!Number.isSafeInteger(l.turn)||l.turn<0||l.turn>b.game.turn||!Number.isSafeInteger(l.minute)||l.minute<0||l.minute>b.game.minute)fail('Invalid world clock');
+      text(l.status,'World status',120);text(l.summary,'World summary',500);
+      if(l.stats?.item!==undefined&&!b.game.items.some(x=>x.id===l.stats.item))fail('Invalid world inventory link');
+      if(l.stats?.food!==undefined&&l.stats.food!==0&&!b.game.items.some(x=>x.id===l.stats.food))fail('Invalid ration link');
+     }
+     for(const fields of [r.inputs,r.value,...(r.live?[r.live.stats,r.live.factors]:[])]){
       if(!fields||typeof fields!=='object'||Array.isArray(fields)||Object.keys(fields).length>64)fail('Invalid world fields');
       for(const [key,v] of Object.entries(fields)){
        if(!/^[a-zA-Z][a-zA-Z0-9]{0,45}$/.test(key)||['constructor','prototype'].includes(key))fail('Invalid world field');
+       if(r.live&&(fields===r.live.factors||fields===r.live.stats)&&typeof v!=='number'&&!(fields===r.live.stats&&key==='stage'))fail('Invalid live world value');
        if(typeof v==='number')finite(v,'World value',-1e18,1e18);else text(v,'World value',1200);
       }
      }
@@ -91,6 +100,14 @@ function validateState(s){
      if(!['attempt','proposed','confirmed','unknown','disputed','note'].includes(r.status))fail('Invalid record status');
      if(key==='messages'&&!['player','gm','ooc'].includes(r.role))fail('Invalid message role');
      if(key==='events'&&r.cast!==undefined)validateCast(r);
+     if(key==='events'&&r.world!==undefined){
+      const w=r.world;
+      if(!w||w.version!==1||w.turn!==r.engine?.turn||!Number.isSafeInteger(w.turn)||!Array.isArray(w.changes)||w.changes.length>500||!Number.isInteger(w.checked)||w.checked<w.changes.length||w.checked>500)fail('Invalid world receipt');
+      for(const x of w.changes){
+       if(!x||!/^(ACT|FCT)[0-9]{6,70}$/.test(x.id))fail('Invalid world change');
+       text(x.title,'World title',100);text(x.kind,'World type',20);text(x.detail,'World change',800);
+      }
+     }
      if(key==='memories'){
       if(r.replaces!==undefined&&(!priorMemories.has(r.replaces)||r.status!=='confirmed'||!r.source?.trim()))fail('Invalid correction reference');
       priorMemories.add(r.id);

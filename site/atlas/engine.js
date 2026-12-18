@@ -78,13 +78,13 @@ function stats(g){
  if(active(g,'Disease'))attack--;
  return {attack:Math.max(1,attack),armor,regen,weight:g.items.reduce((v,x)=>v+x.weight*x.qty,0)};
 }
-function advance(g,minutes,notes){
+function advance(g,minutes,notes,facts){
  number(minutes,1,525600);
  const old=g.minute,end=old+minutes;
  const poison=g.effects.find(x=>x.name==='Poison');
  if(poison){
   const ticks=Math.floor(Math.min(end,poison.until)/60)-Math.floor(old/60);
-  const loss=Math.min(g.hp,ticks*2);if(loss){g.hp-=loss;notes.push('Poison costs '+loss+' HP.')}
+  facts.beforePoison=g.hp;const loss=Math.min(g.hp,ticks*2);facts.poison=loss;if(loss){g.hp-=loss;notes.push('Poison costs '+loss+' HP.')}
  }
  for(let day=Math.floor(old/1440)+1;day<=Math.floor(end/1440);day++){
   for(const f of g.factions){
@@ -99,7 +99,7 @@ function advance(g,minutes,notes){
  g.effects=g.effects.filter(e=>{if(e.until>end)return true;notes.push(e.name+' expires.');return false});
 }
 function resolve(input,a,cast){
- const g=structuredClone(validate(input)),out=[],before=g.minute;
+ const g=structuredClone(validate(input)),out=[],before=g.minute,facts={hit:0,counter:0,victory:0,poison:0};
  let time=0,combat=false,damage=0,guard=false,award=0;
  const effect=(name,minutes)=>{
   const until=g.minute+number(minutes,1,525600);
@@ -114,12 +114,12 @@ function resolve(input,a,cast){
  switch(a.type){
  case 'record':{
   const name=unique(g.items);g.items.push({id:g.next++,name,qty:a.qty,kind:a.kind,power:a.power,price:a.price,weight:a.weight,equipped:false});
-  out.push('I record '+a.qty+' × '+name+' in my ledger.');break}
+  if(a.worldId&&a.worldKind==='herb')time=10;out.push('I record '+a.qty+' × '+name+' in my ledger.');break}
  case 'adjust':{
   const x=item();number(a.delta,-1e6,1e6);check(a.delta,'Enter a quantity change');x.qty+=a.delta;check(x.qty>=Number(x.equipped),'Insufficient free quantity. Unequip first.');
-  out.push(x.name+' balance changes by '+a.delta+' to '+x.qty+'.');break}
+  if(a.worldId&&a.worldKind==='herb')time=10;out.push(x.name+' balance changes by '+a.delta+' to '+x.qty+'.');break}
  case 'equip':case 'unequip':{
-  const x=item(),on=a.type==='equip';check(x.qty&&types.slice(0,3).includes(x.kind)&&x.equipped!==on,'Select available equipment');
+  const x=item(),on=a.type==='equip';check(!on||!x.spent,'Service this device before equipping it.');check(x.qty&&types.slice(0,3).includes(x.kind)&&x.equipped!==on,'Select available equipment');
   for(const y of g.items)if(y.kind===x.kind)y.equipped=false;x.equipped=on;
   out.push('I '+a.type+' '+x.name+'.');time=1;combat=!!g.foe;break}
  case 'use':{
@@ -127,6 +127,18 @@ function resolve(input,a,cast){
   if(x.kind==='Healing'){check(g.hp<g.maxHp&&x.power>0,'Healing would have no effect');out.push('I recover '+heal(x.power)+' HP with '+x.name+'.')}
   else{check(x.kind==='Cleanse'&&g.effects.some(e=>conditions.slice(0,4).includes(e.name)),'Select a usable remedy');g.effects=g.effects.filter(e=>!conditions.slice(0,4).includes(e.name));out.push('I use '+x.name+'. Harmful conditions clear.')}
   x.qty--;time=1;combat=!!g.foe;break}
+ case 'companion':case 'meditate':case 'rite':case 'activate':case 'service':{
+  check(/^FCT[0-9]{6,70}$/.test(a.worldId),'Choose an entry from the world library');
+  const title=label(a.name);
+  if(a.type==='companion'){spend(2);time=10;out.push('I tend to '+title+'.')}
+  if(a.type==='meditate'){spend(4);time=30;out.push('I practice '+title+'.')}
+  if(a.type==='rite'){spend(1);time=15;out.push('I observe the rite of '+title+'.')}
+  if(a.type==='activate'){time=1;out.push('I activate '+title+'.')}
+  if(a.type==='service'){
+   const cost=number(a.bill,1,1000100);check(g.gold>=cost,'Not enough gold for service');
+   g.gold-=cost;time=10;out.push('I pay '+cost+' gold to repair and recharge '+title+'.');
+  }
+  break}
  case 'faction':{
   const name=unique(g.factions);g.factions.push({id:g.next++,name,trust:a.trust,stock:a.stock,treasury:a.treasury,income:a.income});out.push(name+' enters the regional ledger.');break}
  case 'buy':case 'sell':{
@@ -146,7 +158,7 @@ function resolve(input,a,cast){
   time=number(a.minutes,30,1440);out.push('I rest at '+g.place+'.');break}
  case 'condition':check(conditions.includes(a.name),'Choose a status');effect(a.name,a.minutes);out.push(a.name+' applies for '+a.minutes+' minutes.');break;
  case 'encounter':{
-  g.foe={name:label(a.name),hp:a.hp,maxHp:a.hp,attack:a.attack};out.push('I face '+g.foe.name+' at '+g.place+'.');break}
+  g.foe={name:label(a.name),hp:a.hp,maxHp:a.worldId?a.maxHp:a.hp,attack:a.attack};out.push('I face '+g.foe.name+' at '+g.place+'.');break}
  case 'attack':check(g.foe,'Set an opponent first');spend(4);damage=stats(g).attack;combat=true;time=1;break;
  case 'brace':check(g.foe,'No active encounter');g.stamina=Math.min(100,g.stamina+8);guard=true;combat=true;time=1;out.push('I brace for the next blow and catch my breath.');break;
  case 'flee':check(g.foe,'No active encounter');out.push('I break away from '+g.foe.name+'.');g.foe=null;time=5;break;
@@ -171,22 +183,22 @@ function resolve(input,a,cast){
  }
  if(combat){
   const f=g.foe;
-  if(damage){const dealt=Math.min(damage,f.hp);f.hp-=dealt;out.push('My strike deals '+dealt+' damage to '+f.name+'.')}
-  if(!f.hp){out.push(f.name+' falls.');award+=Math.min(100,5+Math.ceil(f.maxHp/2));g.foe=null}
+  if(damage){const dealt=Math.min(damage,f.hp);f.hp-=dealt;facts.hit=dealt;out.push('My strike deals '+dealt+' damage to '+f.name+'.')}
+  if(!f.hp){out.push(f.name+' falls.');facts.victory=Math.min(100,5+Math.ceil(f.maxHp/2));award+=facts.victory;g.foe=null}
   else{
-   const hit=Math.min(g.hp,Math.max(0,f.attack-stats(g).armor-(guard?6:0)));g.hp-=hit;
+   const hit=Math.min(g.hp,Math.max(0,f.attack-stats(g).armor-(guard?6:0)));facts.counter=hit;g.hp-=hit;
    out.push(f.name+' counters for '+hit+' damage.');
    if(hit&&g.hp*3<=g.maxHp){effect('Injury',180);out.push('An injury weakens my attacks.')}
    if(!g.hp){g.foe=null;out.push('The encounter ends in defeat.')}
   }
  }
- if(time)advance(g,time,out);
+ if(time)advance(g,time,out,facts);
  if(a.type==='rest'){g.stamina=Math.min(100,g.stamina+Math.floor(time/3));out.push('I recover '+heal(Math.floor(time/15)+stats(g).regen)+' HP.')}
  if(a.type==='travel'&&g.hp){g.place=label(a.place);out.push('I arrive at '+g.place+'.')}
  if(!g.hp){g.foe=null;out.push('I need recovery before I can act again.')}
  if(award){g.xp+=award;out.push('I earn '+award+' XP.');if(level(g)>level(input))out.push('I reach level '+level(g)+'.')}
  g.turn++;
- return {game:validate(g),text:out.join(' '),minutes:g.minute-before,xp:award};
+ return {game:validate(g),text:out.join(' '),minutes:g.minute-before,xp:award,facts};
 }
 function compare(b,other){
  check(b.id===other.id,'Different branch. Reconcile the matching timeline only.');

@@ -188,11 +188,12 @@ function record(c,b,r,at=new Date().toISOString()){
   b.game.turn+1===r.game.turn&&!b.events.some(e=>e.id===r.event),'This turn is stale or already recorded');
  const id=r.event,source=r.award.source;
  const engine={type:'cast',action:{type:'cast',skill:r.cast.skill},date:E.date(r.game),minutes:r.minutes,xp:r.xp,turn:r.game.turn};
- b.game=r.game;b.pools=r.pools;
+ const old=b.game;b.game=r.game;b.pools=r.pools;
  b.usedBuilds.push(...r.allocations.map(x=>x.id));
  b.events.push({id,at,source,status:'confirmed',text:r.text,engine,cast:r.cast,award:r.award,allocations:r.allocations});
  b.messages.push({id:C.ident('MSG'),at,role:'gm',status:'confirmed',source:id,text:r.text});
  b.memories.push({id:C.ident('MEM'),at,kind:'Long-term',status:'confirmed',source:id,text:engine.date+' · '+r.text});
+ if(b.codex?.length)(local?require('./world-turns.js'):root.AtlasWorldTurns).advance(b,old,b.events.at(-1),r.facts);
  if(r.candidate)b.memories.push({id:C.ident('MEM'),at,kind:'Goals',status:'proposed',source:id,candidate:r.candidate,
   text:r.cast.kind+' candidate · '+r.cast.name+' · '+r.cast.count+' qualifying uses. Review before granting any unlock.'});
 }
@@ -208,6 +209,9 @@ function rename(c,b,d){
  const next={title:title(d.title,120),name:d.name.trim()?title(d.name):'',label:title(d.label),genre:title(d.genre,80),reference:d.reference.trim()?title(d.reference):''};
  const changes=[['Campaign',c.title,next.title],['Character',c.character.name,next.name],['Timeline',b.label,next.label],['Genre',c.genre,next.genre],['Reference',c.reference||'',next.reference]].filter(([,a,v])=>a!==v);
  assert(changes.length,'No names or references changed');
+ if(c.character.name!==next.name&&next.name){
+  const actor=b.codex?.find(x=>x.id===b.heroCard);if(actor){actor.title=next.name;actor.inputs.name=next.name}
+ }
  c.title=next.title;c.character.name=next.name;b.label=next.label;c.genre=next.genre;c.reference=next.reference;
  b.events.push({id:C.ident('EVT'),at:new Date().toISOString(),source:'Player · edit names',status:'confirmed',
   text:changes.map(([k,a,v])=>k+' · '+(a||'Unspecified')+' → '+(v||'Unspecified')).join(' / ')});
@@ -235,6 +239,7 @@ function sheets(c,b){
   const p=s.pools[k];return [s.code,k,p.unit,p.rate,p.capacity,p.opening,p.reserve,p.recovery,p.request];
  }))];
  if(b.codex?.length)tables['World codex']=[['ID','Category','Name','Source','Recorded','Fields','Results'],...b.codex.map(x=>[x.id,x.kind,x.title,x.source,x.at,JSON.stringify(x.inputs),JSON.stringify(x.value)])];
+ if(b.codex?.length)Object.assign(tables,(local?require('./world-turns.js'):root.AtlasWorldTurns).tables(b));
  return tables;
 }
 const sheetNames=['Skill Registry','Actor & timeline','EU Pools','Build Queue','Effect Budget','Trigger Ledger','XP Rules','XP Ledger','Cast History'];

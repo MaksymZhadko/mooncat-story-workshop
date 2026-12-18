@@ -5,10 +5,21 @@ const load=file=>JSON.parse(fs.readFileSync(file,'utf8'));
 const data=C.rules(load(process.argv[2])),library=load(process.argv[3]),before=JSON.stringify(data);
 assert.equal(Object.keys(data).length,65);assert.equal(library.stories.length,18);
 const W=require('../site/atlas/world-rules.js'),S=require('../site/atlas/world-stories.js');
-const extended=C.rules({...data,...W.cached});
-assert.equal(Object.keys(extended).length,75);
+const TM=require('../site/atlas/turn-matrix.js');
+const extended=C.rules({...data,...W.cached,...TM.sheets});
+assert.equal(Object.keys(extended).length,86);
 for(const s of library.stories){
  const sample=S.inspiration(s);
+ const fresh=H.campaign(s,H.blank(s));
+ S.addToRun(fresh,s);assert.equal(fresh.branches[0].codex.length,8);
+ const p=S.setup(s);p.worldSet=sample;
+ const live=S.create(p).branches[0],prior=live.game,op={type:'wait',minutes:1440},result=E.resolve(prior,op);
+ live.game=result.game;
+ const event={id:C.ident('EVT'),engine:{type:'wait',action:op,turn:1,minutes:result.minutes,xp:0},text:result.text};
+ live.events.push(event);
+ require('../site/atlas/world-turns.js').advance(live,prior,event,result.facts);
+ assert.equal(event.world.checked,8);
+ assert.equal(live.codex.find(r=>r.kind==='herb').live.stats.stockLeft,34);
  for(const k of Object.keys(W.models))W.evaluate(k,sample[k]);
  const b=S.create(S.setup(s)).branches[0];assert.equal(b.codex.length,2);
  for(const k of ['herb','device','monster','ailment'])E.resolve(b.game,W.action(k,sample[k]));
@@ -21,7 +32,7 @@ for(const [sheet,rows] of Object.entries(extended))rows.forEach((row,i)=>row.for
  const v=book.get(sheet,i,j);
  assert.ok(v===cell.v||cell.v!==''&&cell.v!=null&&Number.isFinite(v)&&Math.abs(v-Number(cell.v))<1e-8,sheet+' row '+(i+1)+', column '+(j+1));
 }));
-assert.equal(formulas,1445);
+assert.equal(formulas,1498);
 let actions=0,proposals=0,spends=0;
 function turn(c,b,id=9){
  const a=A.resolve(c,b,id,data),preview=A.resolve(c,b,id);
