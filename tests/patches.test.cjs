@@ -1,0 +1,11 @@
+const test=require('node:test'),assert=require('node:assert/strict'),P=require('../site/atlas/patches.js');
+const r={id:'CODE-001',title:'Example repair',category:'Code finding',detail:'Historical note',status:'OPEN_NOT_PATCHED',date:'',version:'Session 1v',source:'original'};
+const data=(records=[r],tracking={})=>JSON.stringify({schema:P.SCHEMA,records,tracking});
+test('valid register retains source status and note independently',()=>{const x=P.parse(data([r],{'CODE-001':{status:'Verified by operator',note:'Checked new engine',updated:'today'}}));assert.equal(x.records[0].status,'OPEN_NOT_PATCHED');assert.equal(x.tracking[r.id].status,'Verified by operator')});
+test('reject duplicate IDs',()=>assert.throws(()=>P.parse(data([r,r])),/duplicate/));
+test('reject malformed detail',()=>assert.throws(()=>P.parse(data([{...r,detail:1}])),/detail/));
+test('reject orphan workflow',()=>assert.throws(()=>P.parse(data([r],{missing:{status:'Planned',note:'',updated:''}})),/workflow/));
+test('reject invalid workflow status',()=>assert.throws(()=>P.parse(data([r],{[r.id]:{status:'Made up',note:'',updated:''}})),/workflow/));
+test('reject unsafe JSON keys',()=>assert.throws(()=>P.parse('{"__proto__":{}}'),/Unsafe/));
+test('combined filters and case insensitive search',()=>{assert.equal(P.filter([r],{},{query:'EXAMPLE',category:'Code finding',version:'Session 1v',status:'OPEN_NOT_PATCHED',workflow:'Unreviewed'}).length,1);assert.equal(P.filter([r],{},{query:'example',workflow:'Planned'}).length,0)});
+test('operator notes are searchable',()=>assert.equal(P.filter([r],{[r.id]:{status:'Planned',note:'Regression review'}},{query:'regression'}).length,1));

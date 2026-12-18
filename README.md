@@ -1,5 +1,7 @@
 # Moon Cat Story Workshop
 
+[Open ATLAS Studio 3.2](https://maksymzhadko.github.io/mooncat-story-workshop/atlas/) · [GM, campaign and reconciliation guide](docs/ATLAS_3_2.md)
+
 [Open the live workshop](https://maksymzhadko.github.io/mooncat-story-workshop/)
 
 A local-first workshop for continuity, campaign memories, resources, narrative testing and release preparation. The public website is an empty tool shell. Private play history is imported on your device.
@@ -20,7 +22,7 @@ Read the generic [workflow](docs/WORKFLOW.md). Personal guides, project instruct
 4. Run the **Publish workshop shell** workflow manually. It tests and deploys only `site/`. Public hosting was approved; the repository is public and the deployment workflow is installed.
 5. Use the Pages URL reported by GitHub. No guessed live URL is supplied here.
 
-The Pages workflow has manual dispatch only. Changing data locally never changes the hosted shell. GitHub Pages is public web hosting in the usual configuration, including many private-repository setups. It is not your private manuscript database. Keep the private backup outside the public repository, optionally in a separate private repository with access you control.
+The Pages workflow deploys relevant changes pushed to main and also supports manual dispatch. Changing data locally never changes the hosted shell. GitHub Pages is public web hosting in the usual configuration, including many private-repository setups. It is not your private manuscript database. Keep the private backup outside the public repository, optionally in a separate private repository with access you control.
 
 ## Tests
 

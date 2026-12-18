@@ -2,6 +2,7 @@
 (function(root){
 'use strict';
 const VERSION=3;
+const Engine=typeof module!=='undefined'&&module.exports?require('./engine.js'):root.AtlasEngine;
 const ID=/^(CMP|BRN|SCN|EVT|MSG|MEM|SAV|BLD)\d{6,}$/;
 function fail(message){throw new Error(message);}
 function finite(value,label,min=0,max=1e12){if(typeof value!=='number'||!Number.isFinite(value)||value<min||value>max)fail(label+' is invalid');return value;}
@@ -15,7 +16,7 @@ function createCampaign(input){
 }
 function createBranch(label,parent){
  const b={id:ident('BRN'),label:text(label||'Main timeline','Branch label',100),parent:parent?parent.id:null,revision:0,scene:ident('SCN'),pools:{qi:null,mana:null},messages:[],memories:[],events:[],usedBuilds:[],notes:'',created:new Date().toISOString()};
- if(parent){for(const k of ['pools','messages','memories','events','usedBuilds','notes'])b[k]=structuredClone(parent[k]);b.sourceRevision=parent.revision;}
+ if(parent){for(const k of ['pools','messages','memories','events','usedBuilds','notes'])b[k]=structuredClone(parent[k]);if(parent.game)b.game=structuredClone(parent.game);b.sourceRevision=parent.revision;}
  return b;
 }
 function validateState(s){
@@ -34,7 +35,8 @@ function validateState(s){
    if(!/^SCN\d{6,}$/.test(b.scene))fail('Invalid scene ID');
    for(const k of ['qi','mana'])if(b.pools?.[k]!==null)finite(b.pools?.[k],k+' pool');
    if(!Array.isArray(b.usedBuilds)||b.usedBuilds.some(x=>typeof x!=='string'||!/^BLD\d{6,}$/.test(x))||new Set(b.usedBuilds).size!==b.usedBuilds.length)fail('Invalid build ledger');
-   const scoped=new Set();
+   if(b.game!==undefined)Engine.validate(b.game);
+   const scoped=new Set(),priorMemories=new Set();
    for(const key of ['messages','memories','events']){
     if(!Array.isArray(b[key])||b[key].length>10000)fail('Invalid '+key);
     for(const r of b[key]){
@@ -42,6 +44,10 @@ function validateState(s){
      text(r.text,'Record text');text(r.source||'','Record source',10000);
      if(!['attempt','proposed','confirmed','unknown','disputed','note'].includes(r.status))fail('Invalid record status');
      if(key==='messages'&&!['player','gm','ooc'].includes(r.role))fail('Invalid message role');
+     if(key==='memories'){
+      if(r.replaces!==undefined&&(!priorMemories.has(r.replaces)||r.status!=='confirmed'||!r.source?.trim()))fail('Invalid correction reference');
+      priorMemories.add(r.id);
+     }
      if(key==='memories'&&!['Long-term','Recent','Relationships','Goals'].includes(r.kind))fail('Invalid memory category');
     }
    }
