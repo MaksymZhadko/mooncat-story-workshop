@@ -61,8 +61,11 @@ for(const key of [...C.resources,'build']){
 }
 assert.equal(before,JSON.stringify(data));
 const powers=new Set(data['Power Ontology'].slice(3).map(r=>r[0].v)),refs=data['World Index'].slice(3),all=refs.flatMap(r=>String(r[4].v).match(/P\d{4}/g)||[]);
+const scenarios=['studio','campaign',...library.stories.map(s=>s.code),...refs.map(r=>S.referenceKey(r[0].v))];
+assert.equal(new Set(scenarios).size,220);assert.ok(scenarios.every(k=>/^[A-Za-z0-9_-]{1,32}$/.test(k)));
+assert.equal(new Set(library.stories.map(s=>S.inspiration(s).unitName)).size,18);
 assert.equal(refs.length,200);assert.equal(powers.size,253);assert.equal(all.length,578);
 assert.equal(new Set(all).size,253);assert.ok(all.every(k=>powers.has(k)));
 assert.equal(data['Genre Profiles'].length-3,12);
 assert.equal(new Set(refs.map(r=>r[2].v)).size,20);
-console.log({formulas,actions,proposals,spends,books:refs.length,genres:new Set(refs.map(r=>r[2].v)).size,linked:all.length,unique:new Set(all).size,concepts:powers.size,invalid:all.filter(k=>!powers.has(k))});
+console.log({scenarios:scenarios.length,formulas,actions,proposals,spends,books:refs.length,genres:new Set(refs.map(r=>r[2].v)).size,linked:all.length,unique:new Set(all).size,concepts:powers.size,invalid:all.filter(k=>!powers.has(k))});

@@ -45,6 +45,16 @@ test('All 18 public stories seed every tool, a distinct tradition and a fresh in
  assert.equal(titles.size,18);assert.notEqual(setup().id,setup().id);
  assert.throws(()=>S.create(S.setup()),/title/);
 });
+test('Matching demo and book codes remain separate for every sandbox preset',()=>{
+ const ids=['studio','campaign',...stories.flatMap(s=>[s.code,S.referenceKey(s.code)])];
+ assert.equal(new Set(ids).size,2+2*stories.length);
+ assert.ok(ids.every(k=>/^[A-Za-z0-9_-]{1,32}$/.test(k)));
+ for(let i=1;i<=80;i++){
+  const r=run('unit',{opening:i,capacity:100,reserve:i/3,recovery:40,rate:i*.75,request:25});
+  assert.ok(Math.abs(r.available-(Math.min(i+40,100)-i/3)*i*.75)<1e-8);
+  assert.equal(r.remaining,r.available>=25?r.available-25:'Blocked');
+ }
+});
 test('Energy converts only from a valid positive rate and never frees a reservation',()=>{
  const d={capacity:70,opening:60,reserve:15,recovery:20,rate:2.5,request:20};
  assert.deepEqual(run('unit',d),{restored:70,gate:'Ready',available:137.5,equivalent:8,remaining:117.5});

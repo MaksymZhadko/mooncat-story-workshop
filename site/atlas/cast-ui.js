@@ -161,7 +161,7 @@ function search(page=0){
    (r.detail.length>125?'<details class="t-detail"><summary>Linked concepts</summary>'+hint(r.detail)+'</details>':hint(r.detail))+
    '<div class="t-row">'+(demo?button('demo','Open demo',i,'primary'):button('row','Original row',i))+
    (demo?'<button data-world="story" data-code="'+esc(r.code)+'">Build story</button><button data-pool-story="'+esc(r.code)+'">EU pools</button>':
-    '<button data-world="story" data-reference="'+esc(r.title)+'" data-genre="'+esc(r.genre)+'">Build story</button>'+(r.category==='Reference'?'<button data-pool-story="'+esc(r.code)+'">EU pools</button>':''))+
+    '<button data-world="story" data-reference="'+esc(r.title)+'" data-genre="'+esc(r.genre)+'">Build story</button>'+(r.category==='Reference'?'<button data-pool-story="'+esc(window.AtlasStories.referenceKey(r.code))+'">EU pools</button>':''))+
    (campaign()&&r.category!=='Genre profile'?button('reference','Use as reference',i):'')+'</div></article>';
  }).join('')||hint('Try another title or clear the filters.');
 }

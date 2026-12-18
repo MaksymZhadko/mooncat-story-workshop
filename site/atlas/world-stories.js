@@ -72,6 +72,8 @@ function create(plan){
  C.validateState({...C.blank(),campaigns:[c],selected:c.id});
  return c;
 }
-const api={lore,inspiration,mythText,setup,create};
+// Some of the demo codes are also IDs in the independent World Index.
+const referenceKey=id=>'ref-'+id;
+const api={lore,inspiration,mythText,setup,create,referenceKey};
 if(local)module.exports=api;else root.AtlasStories=api;
 })(globalThis);

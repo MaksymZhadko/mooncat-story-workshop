@@ -12,7 +12,7 @@ const sources=[
  ...stories.map(s=>({code:s.code,title:s.title,detail:s.genre+' · '+s.hero.name+' · Opening balances from the story. The suggested unit is optional.',story:s,links:[S.lore[s.code][14]]})),
  ...(builtInMatrix['World Index']||[]).slice(3).map(r=>{
   const matches=(String(r[4].v).match(/P\d{4}/g)||[]).map(c=>concepts.get(c)).filter(Boolean);
-  return {code:r[0].v,title:r[3].v,detail:r[2].v+' · '+(matches.map(m=>m.name).join(' · ')||'No source links recorded')+'. Choose a pool and set any rates you know.',links:[...new Set(matches.map(m=>m.unit).filter(Boolean))]};
+  return {code:S.referenceKey(r[0].v),title:r[3].v,detail:r[2].v+' · '+(matches.map(m=>m.name).join(' · ')||'No source links recorded')+'. Choose a pool and set any rates you know.',links:[...new Set(matches.map(m=>m.unit).filter(Boolean))]};
  })
 ];
 const options=[...new Set(['EU','Qi','Ki','Mana','MP','Aura','Chakra','Spiritual power','Life force','Anam','Divine favor','Psi','Aether','Focus','Charge','Essence','Stamina',...stories.map(s=>S.lore[s.code][14]),...[...concepts.values()].map(m=>m.unit)].filter(v=>v&&v!=='—'))];

@@ -54,6 +54,15 @@ async function exercise(step){
   check(items()[0].branches[0].notes==='Edited while offline','pending changes missing');
   if(step==='/replay')return jump('/switch');
   check(localStorage.getItem('atlas.studio.v3')===null,'device profile reused');
+  document.querySelector('#nav [data-id="energy"]').click();
+  document.querySelector('[data-section="pools"]').click();
+  const pickPool=id=>{
+   const el=document.querySelector('#pool-story');el.value=id;el.dispatchEvent(new Event('change',{bubbles:true}));
+   check(document.querySelector('#pool-story').value===id,'pool selection '+id);
+  };
+  pickPool('HW01');check(document.querySelector('#pool-opening').value!=='','demo balance missing');
+  pickPool('ref-HW01');check(document.querySelector('#pool-opening').value==='','book leaked demo balance');
+  document.querySelector('#nav [data-id="library"]').click();
   check(document.querySelector('[data-cloud-row]').textContent.includes('revision 3'),'cloud revision mismatch');
   document.querySelector('[data-action="select"]').click();
   check(document.querySelector('#message-text'),'could not resume');
@@ -102,7 +111,8 @@ test('Two browser profiles, a member migration, offline recovery, shared device 
  };
  try{
   db.exec("INSERT INTO app VALUES(1,'fixture','unused')");
-  db.prepare('INSERT INTO releases VALUES(?,?)').run('studio37',zlib.gzipSync(bundle({})).toString('base64'));
+  const mock={'World Index':[['Fixture'],['Practice'],['ID','Type','Genre','Title','Links','Notes'],['HW01','A','Horror','Test reference','—','Example']].map(r=>r.map(v=>({v,f:''})))};
+  db.prepare('INSERT INTO releases VALUES(?,?)').run('studio37',zlib.gzipSync(bundle(mock)).toString('base64'));
   for(const id of [71,72])db.prepare('INSERT INTO members VALUES(?,?,?,?)').run(id,'fixture'+id,'approved',0);
   for(const token of ['71','72','73'])db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(createHash('sha256').update(token).digest('base64url'),token==='72'?72:71,Math.floor(Date.now()/1000)+3600);
   await new Promise(r=>server.listen(0,'127.0.0.1',r));serverURL='http://127.0.0.1:'+server.address().port;
