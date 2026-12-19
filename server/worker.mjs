@@ -1,4 +1,7 @@
-/* ATLAS 3.13 • GitHub identity only. Credentials never pass through Pages. */
+import {google} from './google.mjs';
+import {archive} from './continuity.mjs';
+import {continuityUI} from './continuity-ui.mjs';
+/* ATLAS 3.14 • Account continuity. Credentials never pass through Pages. */
 import {storyRead,storyManage} from './story-links.mjs';
 import {clientKey,saveRequest} from './saves.mjs';
 const BASE='https://atlas-crossroads.diperegames.workers.dev',OWNER=112210705;
@@ -115,17 +118,21 @@ async function route(req,env){
  if(p==='/favicon.ico')return new Response(null,{status:204});
  if(p.startsWith('/story/'))return storyRead(req,env,{hash,unseal,now});
  const a=await app(env);
- if(p==='/health')return Response.json({version:'3.13',configured:!!a},{headers:{'Cache-Control':'no-store'}});
+ if(p==='/health')return Response.json({version:'3.14',configured:!!a},{headers:{'Cache-Control':'no-store'}});
  if(!a)return stop('GitHub registration is pending. The public demos are available below.',503);
  if(req.method==='GET'&&['/login','/callback'].includes(p))return oauth(req,env,url,a);
  const t=read(req,'session'),digest=await hash(t);
  const who=t&&await env.DB.prepare('SELECT id,login,status FROM members JOIN sessions ON member=id WHERE digest=? AND expires>?').bind(digest,now()).first();
+ const googleReady=!!(env.GOOGLE_CLIENT_ID&&env.GOOGLE_CLIENT_SECRET);
+ const googleButton=googleReady?' <a class="button" href="/google/login">Sign in with Google</a>':'';
+ if(p==='/api/ooc')return archive(req,env,who,await hash('sync:'+t),BASE,{hash,seal,unseal});
+ if(req.method==='GET'&&['/google/login','/google/callback'].includes(p))return google(req,env,who,digest,url,{BASE,seal,unseal,read,rand,hash,now,stop,redirect,cookie});
  if(p==='/api/story-links')return storyManage(req,env,who,await hash('sync:'+t),BASE,{hash,seal,rand,now});
  if(p.startsWith('/api/saves/')){
   try{return await saveRequest(req,env,who,await hash('sync:'+t),BASE,p.slice('/api/saves/'.length))}catch{return Response.json({error:'unavailable'},{status:503,headers:{'Cache-Control':'no-store'}})}
  }
- if(!who&&p==='/play'&&req.method==='GET')return page('Continue your story','<p>Sign in with the GitHub account you used for this campaign. New members can request access after sign-in.</p><a class="button" href="/login">Sign in with GitHub ↗</a>',401,null,'');
- if(!who)return p==='/' &&req.method==='GET'?page('Your member studio','<p>Sign in with GitHub to request cloud saves and the complete rules matrix. The owner reviews requests privately. Each member has a separate campaign library. You can play all 18 demos without signing in.</p><a class="button" href="/login">Sign in with GitHub ↗</a><p>ATLAS requests your public account identity. No repository, email or campaign access is required.</p>',200,null,''):stop('Please sign in from Account to open your campaigns.',401);
+ if(!who&&p==='/play'&&req.method==='GET')return page('Continue your story','<p>Sign in with the GitHub account you used for this campaign. New members can request access after sign-in.</p><a class="button" href="/login">Sign in with GitHub ↗</a>'+googleButton,401,null,'');
+ if(!who)return p==='/' &&req.method==='GET'?page('Your member studio','<p>Sign in with GitHub to request cloud saves and the complete rules matrix. The owner reviews requests privately. Each member has a separate campaign library. You can play all 18 demos without signing in.</p><a class="button" href="/login">Sign in with GitHub ↗</a>'+googleButton+'<p>ATLAS requests your public account identity. No repository, email or campaign access is required.</p>',200,null,''):stop('Please sign in from Account to open your campaigns.',401);
  const admin=who.id===OWNER,csrf=await hash('form:'+t);
  const form=(to,text,id='')=>'<form method="post" action="/'+to+'"><input type="hidden" name="proof" value="'+csrf+'"><input type="hidden" name="member" value="'+id+'"><button>'+text+'</button></form>';
  if(req.method==='POST'){
@@ -140,6 +147,11 @@ async function route(req,env){
   }
   const d=new URLSearchParams(body);
   if(d.get('proof')!==csrf)return stop('Reload your account page before submitting.');
+  if(p==='/google/link')return google(req,env,who,digest,url,{BASE,seal,unseal,read,rand,hash,now,stop,redirect,cookie});
+  if(p==='/google/unlink'){
+   await env.DB.batch([env.DB.prepare('DELETE FROM linked_google WHERE member=?').bind(who.id),env.DB.prepare('DELETE FROM sessions WHERE member=?').bind(who.id)]);
+   return redirect('/',[cookie('session','',0),cookie('google','',0)]);
+  }
   if(p==='/logout'){
    await env.DB.prepare('DELETE FROM sessions WHERE digest=?').bind(digest).run();
    return redirect('/',[cookie('session','',0),cookie('flow','',0)]);
@@ -164,7 +176,7 @@ async function route(req,env){
   const nonce=rand();
   // Only our bounded, prebuilt release is rendered here. Namespace all local saves by stable account ID.
   const cfg={id:who.id,login:who.login,proof:await hash('sync:'+t),tag:await hash('tag:'+t),cacheKey:await clientKey(env,who.id),workshop:who.id===OWNER?(env.WORKSHOP_ORIGIN||''):''};
-  const body=(await new Response(stream).text()).replaceAll('<script>','<script nonce="'+nonce+'">').replaceAll("'atlas.studio.","'atlas.studio.member."+who.id+".");
+  const body=(await new Response(stream).text()).replace('ATLAS 3.13','ATLAS 3.14').replace('Studio 3.13','Studio 3.14').replace('publish:window.publishView','publish:window.publishView,ooc:window.oocView').replace('bootstrap.remove();',()=>'('+continuityUI.toString()+')();bootstrap.remove();').replaceAll('<script>','<script nonce="'+nonce+'">').replaceAll("'atlas.studio.","'atlas.studio.member."+who.id+".");
   const boot='<script id="atlas-account" type="application/json">'+JSON.stringify(cfg).replaceAll('<','\\u003c')+'</script>';
   return new Response(body.replace('<body>','<body>'+boot),{headers:security(nonce)});
  }
@@ -173,6 +185,13 @@ async function route(req,env){
  let body='<small>@'+safe(who.login)+' · '+safe(who.status.toUpperCase())+'</small><p>'+statuses[who.status]+'</p>';
  if(who.status==='new')body+=form('request','Request access');
  if(who.status==='approved')body+='<nav class="modes" aria-label="Studio modes"><a href="/play#play"><small>01 · PLAY</small>Story room</a><a href="/play#author"><small>02 · AUTHOR</small>Writing desk</a><a href="/play#publish"><small>03 · PUBLISH</small>Prepare for OOC</a></nav><p>ATLAS automatically syncs campaign changes across devices for this account. Open your campaign on your original device first to upload older member saves. Wait for “Synced” before switching devices.</p><a class="button" href="/play#library">My campaigns</a> <a class="button" href="/play#wiki">Wiki library</a> <a class="button" href="/play#social">Social life</a> <a class="button" href="/play#lab">Open member Test Lab</a> <a class="button" href="/matrix.json">Download matrix</a>';
+ if(who.status==='approved'){
+ body+='<h2>Connected accounts</h2><a class="button" href="/play#ooc">OOC import &amp; profile</a>';
+ if(googleReady){
+ const linked=await env.DB.prepare('SELECT member FROM linked_google WHERE member=?').bind(who.id).first();
+ body+=linked?form('google/unlink','Disconnect Google and end all sessions'):form('google/link','Connect my Google account');
+ }else body+='<p>Google sign-in is awaiting OAuth configuration. Use GitHub for now.</p>';
+ }
  body+=form('logout','Sign out');
  if(admin){
   const records=(await env.DB.prepare("SELECT id,login,status FROM members WHERE id<>? AND status<>'new' ORDER BY changed DESC").bind(OWNER).all()).results;
