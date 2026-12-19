@@ -34,6 +34,7 @@ function mount(){
  if(!active())return;
  const modes=$('modes');
  if(modes)modes.innerHTML=[['play','Play'],['author','Author'],['publish','OOC Publish']].map(([id,label],i)=>'<button data-action="go" data-id="'+(id==='play'&&!branch()?'discover':id)+'" aria-pressed="'+((['author','publish'].includes(route)?route:'play')===id)+'"><small>0'+(i+1)+'</small> '+label+'</button>').join('');
+ if($('op-library')&&branch())$('op-library').dataset.atlasTarget=campaign().id+'/'+branch().id;
  if($('op-reply')&&branch())$('op-reply').dataset.atlasTarget=campaign().id+'/'+branch().id;
  if($('moon-tools'))$('moon-tools').innerHTML=(ready?btn('refresh','Refresh ↗')+btn('return','Send brief ↗'):'')+(rows.length||peer?btn('clear','Disconnect'):'');
  const node=$('moon-library');if(!node)return;

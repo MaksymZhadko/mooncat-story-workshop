@@ -24,17 +24,42 @@ const sample={
 };
 const bytes=s=>new TextEncoder().encode(s).length;
 const fresh=()=>({...Object.fromEntries(Object.keys(limits).map(k=>[k,''])),prompt,stage:stages[0],keywords:[],stats:[],endings:[]});
-function target(url){
- const m=typeof url==='string'&&/^https:\/\/ooc\.ai\/(builder\/)?story\/([0-9a-f]{24})\/?(\?type=edit)?$/i.exec(url.trim());
- if(!m||(!m[1]&&m[3]))return '';
- return 'https://ooc.ai/'+(m[1]?'builder/':'')+'story/'+m[2]+(m[3]?'?type=edit':'');
+function cleanURL(raw,profile=false){
+ if(typeof raw!=='string'||!/^https:\/\/(?:www\.)?ooc\.ai\//i.test(raw.trim()))return '';
+ try{
+  const u=new URL(raw.trim());
+  if(!['https://ooc.ai','https://www.ooc.ai'].includes(u.origin)||u.username||u.password)return '';
+  const path=u.pathname.replace(/\/$/,'');
+  if(profile)return /^\/profile(?:\/[\w@.-]{1,80})?$/.test(path)?'https://ooc.ai'+path:'';
+  const match=/^\/(builder\/)?(story|character)\/([a-f0-9]{24})(?:\/episode\/([a-f0-9]{24}))?$/i.exec(path);
+  if(!match||match[4]&&(match[1]||match[2]!=='story'))return '';
+  return 'https://ooc.ai'+path.toLowerCase()+(match[1]&&u.searchParams.get('type')==='edit'?'?type=edit':'');
+ }catch{return ''}
+}
+const target=url=>{const x=cleanURL(url);return x.includes('/story/')?x.split('/episode/')[0]:''};
+function shelf(data,old){
+ if(!data||data.kind!=='ooc.library.v1'||!Array.isArray(data.titles)||data.titles.length>150)throw Error('Use a companion profile or title snapshot.');
+ const profile=cleanURL(data.profile,true),label=typeof data.label==='string'?data.label.trim():'';
+ if(!profile||!label||label.length>64||/[\x00-\x1f<>]/.test(label))throw Error('Check the OOC profile and display name.');
+ if(old&&(old.profile!==profile||old.label!==label))throw Error('Different OOC profile. Disconnect the current profile first.');
+ const titles=new Map();
+ for(const r of [...(old?.titles||[]),...data.titles]){
+  const url=cleanURL(r?.url),title=typeof r?.title==='string'?r.title.trim():'';
+  if(!url||!title||title.length>160||/[\x00-\x1f]/.test(title))throw Error('Invalid OOC title or link.');
+  titles.set(url,{title,url});
+ }
+ if(titles.size>150)throw Error('Limit this timeline to 150 links.');
+ return {kind:data.kind,profile,label,titles:[...titles.values()]};
 }
 function validate(d){
  function shape(v,spec,extra=[]){
   if(!v||typeof v!=='object'||Array.isArray(v)||Object.keys(v).some(k=>!Object.hasOwn(spec,k)&&!extra.includes(k)))throw Error('Unexpected publication field');
   for(const [k,n] of Object.entries(spec))if(typeof v[k]!=='string'||v[k].length>n||/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(v[k]))throw Error('Check the '+k+' field (limit '+n+').');
  }
- shape(d,limits,['stage',...Object.keys(groups)]);
+ shape(d,limits,['stage','shelf','pulled',...Object.keys(groups)]);
+ if(d.shelf!==undefined){
+  if(JSON.stringify(shelf(d.shelf))!==JSON.stringify(d.shelf)||d.nickname!==d.shelf.label||!Number.isSafeInteger(d.pulled)||d.pulled<1||d.pulled>8640000000000000)throw Error('Invalid private OOC library.');
+ }else if(d.pulled!==undefined)throw Error('Missing OOC profile.');
  for(const [name,[max,spec]] of Object.entries(groups)){
   if(!Array.isArray(d[name])||d[name].length>max)throw Error('Too many or invalid '+name);
   for(const row of d[name])shape(row,spec);
@@ -76,7 +101,7 @@ function story(d){
   ...p.keywords.map(n=>'KEYWORDS · '+n.keys+'\n'+n.body),...p.endings.map(e=>'ENDING · '+e.name+' · From turn '+e.turn+'\n'+e.when+'\n'+e.epilogue),
   'DESCRIPTION\n'+p.description,p.tags].filter(Boolean).join('\n\n');
 }
-const api={fresh,validate,target,issues,matches,packet,story,sample};
+const api={cleanURL,shelf,fresh,validate,target,issues,matches,packet,story,sample};
 if(typeof module!=='undefined'&&module.exports){module.exports=api;return}
 root.AtlasPublish=api;
 if(typeof document==='undefined')return;
@@ -93,7 +118,16 @@ function session(){
 }
 const action=(k,label,cls='')=>'<button type="button" data-pub="'+esc(k)+'" class="'+cls+'">'+esc(label)+'</button>';
 const ext=(url,label)=>'<a target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">'+esc(label)+' ↗</a>';
-const titles=()=>ext('https://ooc.ai/my-title','My Titles');
+const titles=()=>[ext('https://ooc.ai/profile','Profile'),ext('https://ooc.ai/my-title','My Titles'),ext('https://ooc.ai/history','History')].join(' · ');
+function accountBox(d){
+ const s=d.shelf;
+ return '<div class="op-library"><p>'+ (s?'Imported for <b>'+esc(s.label)+'</b> · '+s.titles.length+' links<br>'+esc(new Date(d.pulled).toLocaleString())+' · '+ext(s.profile,'Open profile'):'Open OOC in another tab. Sign in there and use the companion to pull visible links.')+'</p>'+
+ '<small>Manual snapshot · identity unverified. Saved with this ATLAS timeline. Profile opens the person currently signed in on OOC.</small>'+
+ '<details><summary>Import or refresh links</summary><p>Use Pull visible links on OOC, then Insert here in the companion. Check both accounts before saving.</p>'+
+ ext('https://github.com/MaksymZhadko/mooncat-story-workshop/raw/main/ATLAS-Companion.zip','Get companion 1.1')+
+ '<label>Private import<textarea autocomplete="off" rows="4" id="op-library" maxlength="60000" placeholder="Paste a companion snapshot or an OOC profile URL"></textarea></label>'+action('pull','Review import')+'</details>'+
+ (s?'<details><summary>Browse '+s.titles.length+' links</summary>'+s.titles.map((r,i)=>'<p>'+ext(r.url,r.title)+'<br><small>'+esc(r.url.split('/').slice(3).join('/'))+'</small> '+(target(r.url)?action('pick:'+i,'Use story','small'):'')+'</p>').join('')+'</details>'+action('unlink','Disconnect profile','small'):'')+'</div>';
+}
 const value=(d,path)=>path.split('.').reduce((v,k)=>v[k],d);
 function field(path,label,rows=0,hint=''){
  const [g,,k]=path.split('.'),v=value(session().d,path),max=k?groups[g][1][k]:limits[g];
@@ -142,8 +176,8 @@ root.publishView=function(){
  const t=session(),d=t.d;
  return '<section class="op" id="op-editor"><div class="eyebrow">OOC · Story builder</div><h1>Prepare your story</h1><div class="toolbar"><span class="pill">'+esc(campaign().title)+' · '+esc(branch().label)+'</span><span id="op-status" role="status">'+(t.dirty?'Unsaved edits':branch().publication?'Saved draft':'New draft')+'</span><span class="push"></span>'+action('reset','Revert edits','quiet')+action('save','Save draft','primary')+'</div>'+
  '<div class="op-layout"><div class="op-body"><nav class="op-steps" aria-label="Story fields">'+steps.map((label,i)=>'<button data-pub="step:'+i+'" '+(t.step===i?'aria-current="step"':'')+'><span>0'+(i+1)+'</span> '+label+'</button>').join('')+'</nav><section class="card"><div class="op-heading"><h2>'+steps[t.step]+'</h2>'+ext('https://help.ooc.ai/guide/user/tutorial/story/'+(t.step+1),'OOC guide')+'</div>'+pane(t)+'<div class="toolbar">'+(t.step?action('step:'+(t.step-1),'← Back','quiet'):'')+'<span class="push"></span>'+(t.step<7?action('step:'+(t.step+1),steps[t.step+1]+' →','primary'):action('save','Save draft','primary'))+'</div></section></div>'+
- '<aside class="card op-side"><div class="eyebrow">Destination · Private</div><h3>My OOC account</h3><div class="toolbar">'+titles()+' · '+ext('https://ooc.ai/','OOC home')+'</div><p>Sign in on OOC. Choose My Titles to create or edit a story. ATLAS saves this bookmark with your draft. Copy changes between sites manually.</p>'+
- field('nickname','Account label',0,'Optional nickname')+field('target','Story or builder URL',0,'https://ooc.ai/story/…')+'<div id="op-url">'+linked(d)+'</div><label>My progress<select id="op-stage">'+stages.map(s=>'<option '+(d.stage===s?'selected':'')+'>'+s+'</option>').join('')+'</select></label><small>Self-reported. Editing story fields resets progress. Never paste passwords or tokens.</small><hr><h3>Publish checklist</h3><p>Use Review for the full preview, private return path and optional share link.</p>'+action('step:7','Review & export')+'<p class="muted">Field counters show draft limits. Check the current OOC form before registering.</p></aside></div></section>';
+ '<aside class="card op-side"><div class="eyebrow">Destination · Private</div><h3>My OOC account</h3><div class="toolbar">'+titles()+' · '+ext('https://ooc.ai/','OOC home')+'</div><p>Choose a timeline before importing.</p>'+accountBox(d)+
+ (d.shelf?'':field('nickname','Account label',0,'For profile link imports'))+field('target','Story or builder URL',0,'https://ooc.ai/story/…')+'<div id="op-url">'+linked(d)+'</div><label>My progress<select id="op-stage">'+stages.map(s=>'<option '+(d.stage===s?'selected':'')+'>'+s+'</option>').join('')+'</select></label><small>Self-reported. Editing story fields resets progress. Never paste passwords or tokens.</small><hr><h3>Publish checklist</h3><p>Use Review for the full preview, private return path and optional share link.</p>'+action('step:7','Review & export')+'<p class="muted">Field counters show draft limits. Check the current OOC form before registering.</p></aside></div></section>';
 };
 function mark(t,reset=true){
  t.dirty=true;
@@ -189,6 +223,26 @@ document.addEventListener('click',async e=>{
  try{
   const [cmd,opt,n]=el.dataset.pub.split(':'),t=session(),d=t.d;
   switch(cmd){
+  case 'pull':{
+   const raw=$('op-library').value.trim();
+   const data=cleanURL(raw,true)?{kind:'ooc.library.v1',profile:raw,label:d.nickname,titles:[]}:JSON.parse(raw);
+   if(data.member&&data.member!==$('edition-label').textContent)throw Error('Use the ATLAS account selected in the companion.');
+   const result=shelf(data,d.shelf);
+   if(!d.shelf&&d.nickname&&d.nickname!==result.label)throw Error('Clear the previous account label first.');
+   const next=validate({...d,shelf:result,nickname:result.label,pulled:Date.now(),target:target(d.target)});
+   if(d.target&&!next.target)throw Error('Fix the destination before importing.');
+   if(!confirm('Save current draft and private OOC links for '+result.label+' in '+campaign().title+' / '+branch().label+'? Verify your profile and titles. Existing links stay unless updated.\n'+result.profile+'\n'+result.titles.map(r=>r.title+'  '+r.url).join('\n')))return;
+   if(JSON.stringify(branch().publication||null)!==t.base)throw Error('Newer draft available. Revert and review.');
+   if(updateBranch(b=>{b.publication=structuredClone(next)})){tabs.delete(t.key);render();toast('Private snapshot saved. Check ATLAS sync status.')}
+   return;
+  }
+  case 'pick':d.target=target(d.shelf.titles[+opt].url);break;
+  case 'unlink':{
+   if(!confirm('Remove this profile, title list and destination from the current draft? Story content stays.'))return;
+   if(JSON.stringify(branch().publication||null)!==t.base)throw Error('Newer draft available. Revert and review.');
+   const next={...d,nickname:'',target:'',stage:'Draft'};delete next.shelf;delete next.pulled;
+   validate(next);if(updateBranch(b=>{b.publication=structuredClone(next)})){tabs.delete(t.key);render()}return;
+  }
   case 'step':t.step=+opt;render();$('op-editor').scrollIntoView({block:'start'});return;
   case 'reset':if(!t.dirty||confirm('Discard your unsaved publication edits?')){tabs.delete(t.key);render()}return;
   case 'copy':{
@@ -197,7 +251,7 @@ document.addEventListener('click',async e=>{
    return;
   }
   case 'save':{
-   const next=structuredClone(validate(d));
+   const next=structuredClone(validate({...d,target:target(d.target)||d.target}));
    if(JSON.stringify(branch().publication||null)!==t.base)throw Error('Another edit arrived. Copy your changes before using Revert edits.');
    if(updateBranch(b=>{b.publication=next})){
     t.base=JSON.stringify(next);t.dirty=false;render();toast('Draft saved to this timeline.');
@@ -214,7 +268,7 @@ document.addEventListener('click',async e=>{
   }
   case 'example':
    if(!confirm('Replace the editor with a sample and clear its destination? Revert edits restores the saved draft until you save.'))return;
-   t.d={...fresh(),...structuredClone(sample)};break;
+   t.d={...fresh(),...structuredClone(sample),...(d.shelf?{nickname:d.nickname,shelf:d.shelf,pulled:d.pulled}:{})};break;
   case 'add':{
    const [max,spec]=groups[opt];
    if(d[opt].length>=max)throw Error('Draft limit reached.');

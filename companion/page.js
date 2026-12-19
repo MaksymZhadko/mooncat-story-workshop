@@ -8,23 +8,43 @@ async function storyPage(action, expected = '', text = '', expiry = 0) {
   const atlas = origin === 'https://atlas-crossroads.diperegames.workers.dev' && pathname === '/play' && hash === '#publish';
   const episode = pathname.match(/^\/story\/([0-9a-f]{24})(?:\/episode\/[0-9a-f]{24})?\/?$/i);
   const builder = pathname.match(/^\/builder\/story(?:\/([0-9a-f]{24}))?\/?$/i);
-  if (!atlas && !(ooc && (episode || builder))) return fail('Open an OOC story or story editor, or the ATLAS member Publish tab.');
+  const library=ooc&&/^\/(profile(?:\/[\w@.-]+)?|history|my-title)\/?$/.test(pathname);
+  if (!atlas && !library && !(ooc && (episode || builder))) return fail('Open an OOC story or story editor, or the ATLAS member Publish tab.');
   const site = atlas ? 'ATLAS' : 'OOC';
   const account = () => atlas ? document.getElementById('edition-label')?.textContent?.trim() : '';
   const member = account();
-  const story = () => atlas ? document.getElementById('op-reply')?.dataset.atlasTarget || '' : '';
+  const story = () => atlas ? document.getElementById('op-library')?.dataset.atlasTarget || '' : '';
   const branch = story();
   if (atlas && (!/^@[A-Za-z0-9-]{1,39}$/.test(member || '') || !/^CMP\d{6,}\/BRN\d{6,}$/.test(branch))) {
-    return fail('Sign in, choose the campaign and open the final Publish review in ATLAS.');
+    return fail('Sign in, choose the campaign and open OOC Publish in ATLAS.');
   }
   const fingerprint = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',
     new TextEncoder().encode(JSON.stringify([href, member, branch]))))).join('.');
   if (location.href !== href || member !== account() || branch !== story() || (expected && expected !== fingerprint))
     return fail('The account, page or story changed. Clear this transfer and start again.');
   const id = episode?.[1] || builder?.[1];
-  const result = {site, origin, member, fingerprint, link: id ? 'https://ooc.ai/story/' + id : ''};
+  const result = {library,site, origin, member, fingerprint, link: id ? 'https://ooc.ai/story/' + id : ''};
   if (action === 'inspect') return result;
   if (!expected || Date.now() >= expiry || document.visibilityState !== 'visible') return fail('Transfer expired or tab changed.');
+  if(action==='pull'&&library){
+    const titles=new Map();
+    for(const a of document.querySelectorAll('a[href]')){
+      if(!a.getClientRects().length||a.closest('[hidden],[inert],[aria-hidden="true"],nav,footer'))continue;
+      const url=new URL(a.href,href);
+      if(!['https://ooc.ai','https://www.ooc.ai'].includes(url.origin)||url.username||url.password||
+        !/^\/(?:(?:builder\/)?(?:character|story)\/[a-f0-9]{24}|story\/[a-f0-9]{24}\/episode\/[a-f0-9]{24})\/?$/i.test(url.pathname))continue;
+      const name=(a.innerText?.trim().split('\n')[0]||a.querySelector('img')?.alt||a.getAttribute('aria-label')||'').replace(/\s+/g,' ').trim().slice(0,160);
+      if(name)titles.set('https://ooc.ai'+url.pathname.replace(/\/$/,''),name);
+      if(titles.size>=150)break;
+    }
+    return {...result,profile:'https://ooc.ai'+(pathname.startsWith('/profile')?pathname.replace(/\/$/,''):'/profile'),titles:[...titles].map(([url,title])=>({url,title}))};
+  }
+  if(action==='snapshot'&&atlas){
+    const dest=document.getElementById('op-library');
+    if(!dest||dest.value||text.length>60000||JSON.parse(text).member!==member)return fail('Check the ATLAS account and clear the previous import.');
+    dest.closest('details').open=true;dest.value=text;dest.focus();return {inserted:true};
+  }
+  if(library)return fail('Use Pull visible links on this page.');
   const field = document.activeElement;
   const area = field instanceof HTMLTextAreaElement;
   const sensitive = /password|passcode|passphrase|passkey|private.key|api.key|token|secret|credit.card|security.code|authenticat|recovery.code|one.time.code|email|login|otp|credential/i;
