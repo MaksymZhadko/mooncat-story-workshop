@@ -21,7 +21,7 @@ function createCampaign(input){
 }
 function createBranch(label,parent){
  const b={id:ident('BRN'),label:text(label||'Main timeline','Branch label',100),parent:parent?parent.id:null,revision:0,scene:ident('SCN'),pools:{qi:null,mana:null},messages:[],memories:[],events:[],usedBuilds:[],notes:'',created:new Date().toISOString()};
- if(parent){for(const k of ['pools','messages','memories','events','usedBuilds','notes'])b[k]=structuredClone(parent[k]);if(parent.social)b.social=structuredClone(parent.social);if(parent.sandboxes)b.sandboxes=structuredClone(parent.sandboxes);if(parent.vesselPreset)b.vesselPreset=structuredClone(parent.vesselPreset);if(parent.heroCard)b.heroCard=parent.heroCard;if(parent.codex)b.codex=structuredClone(parent.codex);if(parent.game)b.game=structuredClone(parent.game);b.sourceRevision=parent.revision;}
+ if(parent){for(const k of ['pools','messages','memories','events','usedBuilds','notes'])b[k]=structuredClone(parent[k]);if(parent.wikiPins)b.wikiPins=structuredClone(parent.wikiPins);if(parent.social)b.social=structuredClone(parent.social);if(parent.sandboxes)b.sandboxes=structuredClone(parent.sandboxes);if(parent.vesselPreset)b.vesselPreset=structuredClone(parent.vesselPreset);if(parent.heroCard)b.heroCard=parent.heroCard;if(parent.codex)b.codex=structuredClone(parent.codex);if(parent.game)b.game=structuredClone(parent.game);b.sourceRevision=parent.revision;}
  return b;
 }
 const socialKeys={
@@ -164,6 +164,19 @@ function validateState(s){
      if(key==='memories'&&!['Long-term','Recent','Relationships','Goals'].includes(r.kind))fail('Invalid memory category');
     }
    }
+   if(b.wikiPins!==undefined){
+    if(!Array.isArray(b.wikiPins)||b.wikiPins.length>500)fail('Keep up to 500 Wiki scenarios per timeline');
+    const pins=new Set();
+    for(const x of b.wikiPins){
+     if(!x||typeof x.id!=='string'||!/^[a-z]{3,20}-[0-9]{2}$/.test(x.id)||!Number.isInteger(x.setting)||x.setting<0||x.setting>9||pins.has(x.id+'/'+x.setting))fail('Invalid or duplicate Wiki scenario');
+     pins.add(x.id+'/'+x.setting);text(x.note,'Wiki note',500);
+     if(!x.values||typeof x.values!=='object'||Array.isArray(x.values)||Object.keys(x.values).length>32)fail('Invalid Wiki inputs');
+     for(const [key,n] of Object.entries(x.values)){
+      if(!/^[a-zA-Z]{1,36}$/.test(key)||['constructor','prototype'].includes(key))fail('Invalid Wiki field');
+      finite(n,'Wiki parameter',-1e9,1e9);
+     }
+    }
+   }
    if(b.social!==undefined)validateSocial(b);
   }
   if(!ids.has(c.activeBranch))fail('Active branch not found');
@@ -282,7 +295,7 @@ function trigger(x){
 }
 function xp(x){return finite(x.base,'Base XP')*finite(x.difficulty,'Difficulty',0,100)*finite(x.contribution,'Contribution',0,1);}
 function rules(raw){
- if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).length>100)fail('Invalid rules matrix');
+ if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).length>128)fail('Invalid rules matrix');
  let count=0;
  for(const [name,rows] of Object.entries(raw)){
   text(name,'Sheet name',80);if(!Array.isArray(rows)||rows.length>10000)fail('Invalid sheet');

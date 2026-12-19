@@ -1,12 +1,12 @@
 # Moon Cat Story Workshop
 
-[Social life](https://atlas-crossroads.diperegames.workers.dev/play#social) · [Studio 3.10 guide](docs/ATLAS_3_10.md) · [Studio 3.9 guide](docs/ATLAS_3_9.md) · [Studio 3.8 guide](docs/ATLAS_3_8.md) · [World library](https://atlas-crossroads.diperegames.workers.dev/play#library) · [Story builder guide](docs/ATLAS_3_7.md) · [World studio](https://atlas-crossroads.diperegames.workers.dev/play#world) · [GM & skills guide](docs/ATLAS_3_6.md) · [Energy laboratory](https://atlas-crossroads.diperegames.workers.dev/play#energy) · [Skills, talents & triggers](https://atlas-crossroads.diperegames.workers.dev/play#progression) · [Rules matrix](https://atlas-crossroads.diperegames.workers.dev/play#rules)
+[Open Wiki library](https://atlas-crossroads.diperegames.workers.dev/play#wiki) · [Studio 3.11 guide](docs/ATLAS_3_11.md) · [Social life](https://atlas-crossroads.diperegames.workers.dev/play#social) · [Studio 3.10 guide](docs/ATLAS_3_10.md) · [Studio 3.9 guide](docs/ATLAS_3_9.md) · [Studio 3.8 guide](docs/ATLAS_3_8.md) · [World library](https://atlas-crossroads.diperegames.workers.dev/play#library) · [Story builder guide](docs/ATLAS_3_7.md) · [World studio](https://atlas-crossroads.diperegames.workers.dev/play#world) · [GM & skills guide](docs/ATLAS_3_6.md) · [Energy laboratory](https://atlas-crossroads.diperegames.workers.dev/play#energy) · [Skills, talents & triggers](https://atlas-crossroads.diperegames.workers.dev/play#progression) · [Rules matrix](https://atlas-crossroads.diperegames.workers.dev/play#rules)
 
-[My campaigns · ATLAS 3.10](https://atlas-crossroads.diperegames.workers.dev/play#library) · [Cloud save guide](docs/ATLAS_3_4.md)
+[My campaigns · ATLAS 3.11](https://atlas-crossroads.diperegames.workers.dev/play#library) · [Cloud save guide](docs/ATLAS_3_4.md)
 
 [Play Crossroads](https://maksymzhadko.github.io/mooncat-story-workshop/atlas/#lab) · [Member accounts](https://atlas-crossroads.diperegames.workers.dev/) · [Release notes and instructions](docs/ATLAS_3_3.md)
 
-[Open public ATLAS Studio 3.10](https://maksymzhadko.github.io/mooncat-story-workshop/atlas/) · [GM, campaign and reconciliation guide](docs/ATLAS_3_2.md)
+[Open public ATLAS Studio 3.11](https://maksymzhadko.github.io/mooncat-story-workshop/atlas/) · [GM, campaign and reconciliation guide](docs/ATLAS_3_2.md)
 
 [Open the live workshop](https://maksymzhadko.github.io/mooncat-story-workshop/)
 

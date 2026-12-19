@@ -3,6 +3,7 @@
 'use strict';
 const views={},drafts=new Map(),F=window.AtlasFactors;
 const icons={
+ wiki:'M3 4h4v16H3zM9 4h4v16H9zM15 5l4-1 3 15-4 1zM3 8h4M9 15h4M17 14l4-1',
  social:'M12 20 4 12C-1 6 7 1 12 7c5-6 13-1 8 5zM4 12h5l2-3 2 6 2-3h5',
  world:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M3 12h18M12 3q-8 9 0 18 8-9 0-18z',
  energy:'M13 2 4 14h7l-1 8 10-13h-8z',

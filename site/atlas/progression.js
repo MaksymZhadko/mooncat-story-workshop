@@ -154,7 +154,7 @@ const ui=views.progression={section:'triggers',mount:refresh,
 };
 window.progression=()=>{
  const g=branch()?.game;
- return tabs('progression','Skills, talents & triggers',`<span>${g?fmt(g.skills.length)+' skills · '+fmt(g.xp)+' XP':'15 trigger families'}</span>${refs('Skill Registry','Skill rules')}`,
+ return tabs('progression','Skills, talents & triggers',`<span>${g?fmt(g.skills.length)+' skills · '+fmt(g.xp)+' XP':'15 trigger families'}</span><button type="button" data-wiki-read="manual-01">Wiki · skill books</button>${refs('Skill Registry','Skill rules')}`,
  [['triggers','Trigger check'],['book','Skill book'],['practice','Practice'],['xp','XP awards'],['records','Records']],ui.section,
  ({triggers,book:skillBook,practice,xp:xpForm,records})[ui.section]());
 };

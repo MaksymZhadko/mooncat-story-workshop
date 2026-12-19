@@ -5,7 +5,7 @@ const base=path.resolve(__dirname,'../site/atlas');
 function bundle(matrix,library){
  const file=name=>fs.readFileSync(path.join(base,name),'utf8');
  const safe=x=>JSON.stringify(x).replaceAll('<','\\u003c');
- const html=file('index.html').replace('ATLAS 7 | Story Studio','ATLAS 3.10 | Crossroads • Member edition')
+ const html=file('index.html').replace('ATLAS 7 | Story Studio','ATLAS 3.11 | Crossroads • Member edition')
   .replace('content="no-referrer"','content="same-origin"')
   .replace(/<link rel="stylesheet" href="\.\/([\w.-]+)">/g,(_,name)=>'<style>'+file(name)+'</style>')
   .replace('id="rules-data" type="application/json">null',()=>'id="rules-data" type="application/json">'+safe(matrix))
@@ -21,7 +21,7 @@ function bundle(matrix,library){
 function fullMatrix(matrix){
  const C=require('../site/atlas/core.js'),W=require('../site/atlas/world-rules.js'),M=require('../site/atlas/turn-matrix.js');
  const L=require('../site/atlas/load-matrix.js'),S=require('../site/atlas/social.js');
- return C.rules({...matrix,...W.cached,...M.sheets,...L.sheets,...S.sheets});
+ return C.rules({...matrix,...W.cached,...M.sheets,...L.sheets,...S.sheets,...require('../site/atlas/wiki.js').sheets});
 }
 module.exports=bundle;
 module.exports.fullMatrix=fullMatrix;

@@ -257,11 +257,38 @@ function exercise(){
   click('[data-tool="interact"]');ok($q('#so-commit').disabled,'contact gate');
   move('play');input('#message-text','/social');submit('#message-form');ok($q('.tool-social'),'chat command');
   ok(AtlasCore.parseBackup(localStorage.getItem('atlas.studio.v3')).campaigns.find(c=>c.id===campaign().id).branches.some(b=>b.social?.history.length===3),'social persistence');
+  move('wiki');width('wiki library');
+  const beforeWiki=JSON.stringify(branch()),wk=(a,id)=>click('[data-tool="wk-'+a+'"]'+(id?'[data-item="'+id+'"]':''));
+  ok(document.querySelectorAll('.wk-topics button').length===23,'wiki categories');
+  input('#wk-query','Internal qi');wk('read','energy-01');width('wiki casting');
+  input('#wk-eu',50);ok($q('#wk-output').textContent.includes('Energy retained'),'wiki retention forecast');
+  wk('use');ok($q('#qi').value==='50'&&$q('#vessel').value==='Dantian','wiki to energy');
+  move('wiki');section('browse');wk('clear');wk('topic','passive');wk('read','passive-01');wk('use');
+  ok($q('#name').value==='Steady circulation'&&$q('#evidence').value==='0'&&!$q('#trigger-form [name=approved]').checked,'draft trigger without proof');
+  move('wiki');wk('back');wk('clear');wk('topic','poison');wk('read','poison-01');width('poison article');
+  wk('related','cure-01');ok($q('.wk-intro h2').textContent==='Silk Release','cross-linked treatment');
+  wk('related','poison-01');input('#wk-power',30);wk('use');
+  ok($q('#card-name').value==='Spider Venom'&&$q('#card-severity').value==='60','wiki to affliction');
+  move('wiki');wk('back');wk('clear');wk('topic','species');wk('read','species-02');wk('use');
+  ok($q('#vl-lineage').value==='High elf','wiki to species');
+  move('wiki');section('sources');width('wiki references');
+  input('#wk-title','D20');wk('source','story-D20');width('wiki story');
+  ok($q('#main').textContent.includes('Linked concepts'),'story source article');
+  section('survival');width('survival preview');
+  input('#wk-entry','survival-24');input('#wk-rest',4);wk('leg');
+  ok(Number($q('#wk-hp').value)>53&&Number($q('#wk-food').value)<24,'carry survival meters');
+  ok(JSON.stringify(branch())===beforeWiki,'wiki drafts touched campaign');
+  input('#wk-note','Camp on ridge');wk('pin');ok(branch().wikiPins.length===1,'pin saved');
+  section('pins');wk('load');ok($q('#wk-note').value==='Camp on ridge','pin restored');
+  click('[data-sheet="Survival · Supplies"]');ok($q('#mx-title').textContent==='Survival · Supplies','survival sheet');
+  section('reference');input('#sheet-select','Wiki · Directory');click('[data-wiki-read="skill-01"]');
+  ok($q('.wk-intro h2').textContent==='Reinforced palm','matrix to Wiki');
+  move('play');input('#message-text','/wiki dragon');submit('#message-form');ok($q('#wk-query').value==='dragon','wiki search command');
   for(const item of [...document.querySelectorAll('#nav button')]){
    move(item.dataset.id);ok($q('#main').children.length>0&&$q('#nav [aria-current]').dataset.id===item.dataset.id,'navigation '+item.dataset.id);
   }
   move('library');click('[data-action="select"][data-id="'+campaignID+'"]');
-  ok(!branch().social&&!branch().vesselPreset&&AtlasApp.getQueue().length===0,'campaign isolation after library');
+  ok(!branch().wikiPins&&!branch().social&&!branch().vesselPreset&&AtlasApp.getQueue().length===0,'campaign isolation after library');
   document.body.textContent='ATLAS_BROWSER_PASS';
  }catch(e){document.body.textContent='ATLAS_BROWSER_FAIL '+e.message+' '+document.getElementById('toast')?.textContent}
 }

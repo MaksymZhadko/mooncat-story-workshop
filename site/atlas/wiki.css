@@ -1,0 +1,43 @@
+/* Field guide */
+.tool-wiki{--tone:#efc07f;--wash:#30271f;--edge:#5d4833;--groove:#3a3532;--focus:#fff0d9}
+.tool-wiki .wk-0{--ink:#a4c7ff;--tint:#21324c}
+.tool-wiki .wk-1{--ink:#d2b7ff;--tint:#36284b}
+.tool-wiki .wk-2{--ink:#9ce3c2;--tint:#193b32}
+.tool-wiki .wk-3{--ink:#f6bf8a;--tint:#412f24}
+.wk-stack{display:grid;gap:18px}
+.wk-search{display:grid;grid-template-columns:minmax(0,2fr) minmax(160px,1fr) auto;gap:15px;align-items:end;margin-bottom:22px}
+.wk-search.wk-sources{grid-template-columns:minmax(0,2fr) 1fr 1fr}
+.tool-wiki .wk-search button{padding:12px}
+.wk-directory,.wk-source-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.wk-group{border:1px solid #333a47;border-radius:16px;background:linear-gradient(128deg,var(--tint),transparent 63%) top/100% 87px no-repeat,var(--base);overflow:hidden}
+.wk-group header{display:flex;align-items:center;gap:14px;color:var(--ink);padding:20px 22px;border-bottom:1px solid #343a46}
+.wk-group header h2{color:var(--ink);letter-spacing:-.3px}
+.wk-topics,.wk-list{display:grid;padding:0 12px 5px}
+.tool-wiki .wk-topics button,.tool-wiki .wk-list button{display:flex;text-align:left;justify-content:space-between;background:transparent;border:0;border-radius:0;padding:13px 10px;gap:16px;color:var(--copy)}
+.wk-topics button+button,.wk-list button+button{border-top:1px solid #2e3541!important}
+.tool-wiki .wk-topics button:hover,.tool-wiki .wk-list button:hover{background:var(--tint,var(--wash));border-radius:8px}
+.wk-topics button span:first-child,.wk-list button span:first-of-type{flex:1;display:grid;gap:4px}
+.tool-wiki .wk-topics button>span+span{color:var(--ink);font-variant-numeric:tabular-nums}
+.tool-wiki .wk-topics b,.tool-wiki .wk-list b{color:#eff1f6;font-size:14px;font-weight:610}
+.wk-topics small{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.wk-hits{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.tool-wiki .wk-entry{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;background:linear-gradient(150deg,var(--tint),var(--base) 72%);padding:19px;text-align:left;gap:10px;border:1px solid #364050;border-radius:14px}
+.tool-wiki .wk-entry small{display:flex;width:100%;justify-content:space-between;color:var(--ink)}
+.tool-wiki .wk-entry b{font-size:17px;letter-spacing:-.25px}
+.tool-wiki .wk-entry>span{color:var(--copy);font-size:14px;font-weight:400;line-height:1.6}
+.tool-wiki .wk-entry:not(:disabled):hover{background:var(--tint);border-color:var(--ink);color:#fff}
+.wk-pages{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.wk-source-grid{align-items:start;margin-top:15px;scroll-margin-top:110px}
+.wk-list{padding:0}.wk-list strong{color:var(--tone)}.wk-list .t-bar{height:4px}
+.wk-intro{background:linear-gradient(148deg,var(--tint),var(--base) 55%)}
+.tool-wiki .wk-intro h2{font-size:clamp(22px,2vw,28px);max-width:90%}
+.wk-intro svg{color:var(--ink)}
+.wk-tip{border-left:3px solid var(--ink);padding:10px 15px;color:var(--ink);font-size:14px;line-height:1.6;background:#11162055;border-radius:0 10px 10px 0}
+.wk-facts{border-top:1px solid #394050;padding-top:8px}.wk-facts .t-pair strong{max-width:70%;text-align:right}
+.wk-verdict{color:var(--tone);background:var(--wash);border:1px solid var(--edge);padding:12px 14px;border-radius:10px;margin-bottom:10px;font-size:15px;font-weight:600}
+.wk-verdict.wk-danger{color:#ffb399;background:#382422;border-color:#6f4539}
+.tool-wiki .wk-before{display:block;text-align:right;color:var(--tone)}
+#wk-values>*+*{margin-top:16px}
+@media(max-width:1080px){.wk-hits{grid-template-columns:repeat(2,minmax(0,1fr))}.wk-topics small{white-space:normal}}
+@media(max-width:820px){.wk-directory,.wk-source-grid{grid-template-columns:1fr}.wk-search,.wk-search.wk-sources{grid-template-columns:1fr 1fr}.wk-search>label:first-child{grid-column:1/-1}.wk-topics small{white-space:nowrap}}
+@media(max-width:530px){.wk-hits{grid-template-columns:minmax(0,1fr)}.wk-search{gap:10px}.wk-group header{padding:15px 17px}.tool-wiki .wk-topics button{padding:12px 6px}.wk-article .t-grid{grid-template-columns:1fr}.wk-directory,.wk-source-grid{grid-template-columns:minmax(0,1fr)}.tool-wiki .wk-search button{font-size:12px}}

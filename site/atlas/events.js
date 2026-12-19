@@ -4,7 +4,7 @@ function render(){
  $('mobile-nav').innerHTML=nav.map(([id,icon,label])=>`<option value="${id}" ${route===id?'selected':''}>${label}</option>`).join('');$('page-name').textContent=nav.find(x=>x[0]===route)?.[2]||'ATLAS';
  $('storage-status').textContent=storageOK?(campaign()?'Saved on device · '+campaign().title:'No campaign selected · local only'):'Storage unavailable; export before leaving';
  window.AtlasUI.beforeRender();
- $('main').innerHTML=({discover,social:window.socialView,world:window.worldView,lab:window.labView,access:window.accessView,library,play,memories,energy,progression,rules:rulesView,settings,sources,session:window.sessionView,patches:window.patchView}[route]||discover)();
+ $('main').innerHTML=({discover,wiki:window.wikiView,social:window.socialView,world:window.worldView,lab:window.labView,access:window.accessView,library,play,memories,energy,progression,rules:rulesView,settings,sources,session:window.sessionView,patches:window.patchView}[route]||discover)();
  window.AtlasCloud?.rendered();
  window.AtlasUI.mount();window.renderPatchResults?.();if($('reader'))$('reader').scrollTop=$('reader').scrollHeight;
 }
@@ -36,6 +36,7 @@ document.addEventListener('submit',ev=>{
  try{
   if(f.id==='new-form'){const c=C.createCampaign({...d,age:d.age===''?null:Number(d.age)}),b=C.createBranch('Main timeline');if(d.reference?.trim())c.reference=d.reference.trim();c.branches.push(b);c.activeBranch=b.id;if(write(()=>{state.campaigns.push(c);state.selected=c.id;})){queue=[];closeDialog();go('play');toast(memberPage?'Campaign created. Autosave is on.':'New local campaign created. No history was imported.');}}
   if(f.id==='message-form'){const text=$('message-text').value.trim(),role=$('message-role').value;if(!text)throw new Error('Enter a message');
+   if(role==='player'&&/^\/wiki(?:\s|$)/i.test(text)){window.AtlasWikiUI.search(text.slice(5).trim());return}
    if(role==='player'&&/^\/(social|relationships)$/i.test(text)){go('social');return}
    if(role==='player'&&/^\/cast(?:\s|$)/i.test(text)){
     const name=window.AtlasFactors.key(text.slice(5)),found=branch().game?.skills.filter(s=>window.AtlasFactors.key(s.name)===name)||[];

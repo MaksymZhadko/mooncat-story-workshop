@@ -2,8 +2,9 @@
 (function(){
 'use strict';
 const UI=window.AtlasUI,{F,views,icon,select,check,options,hint,tabs}=UI,Calc=window.AtlasFormulas;
-const W=window.AtlasWorldRules,M=window.AtlasTurnMatrix,V=window.AtlasLoad,N=window.AtlasSocial,studioSheets={...W.cached,...M.sheets,...V.sheets,...N.sheets};
+const W=window.AtlasWorldRules,M=window.AtlasTurnMatrix,V=window.AtlasLoad,N=window.AtlasSocial,K=window.AtlasWiki,studioSheets={...W.cached,...M.sheets,...V.sheets,...N.sheets,...K.sheets};
 const groups={
+ 'Wiki & survival':Object.keys(K.sheets).join('|'),
  'Social life':Object.keys(N.sheets).join('|'),
  'Species, vessels & library':Object.keys(V.sheets).join('|'),
  'World turns':Object.keys(M.sheets).join('|'),
@@ -94,9 +95,9 @@ function facets(){
 function sourceLine(){
  const guide=origin===starter;
  return `<div class="t-row mx-files">
- ${guide?'<a href="https://atlas-crossroads.diperegames.workers.dev/play#rules">Open all 100 sheets with GitHub ↗</a>':''}
+ ${guide?'<a href="https://atlas-crossroads.diperegames.workers.dev/play#rules">Open all 108 sheets with GitHub ↗</a>':''}
  <button data-action="import-rules">Import JSON</button>
- <button data-tool="export">Export matrix</button><button data-world="ledger">World turns</button>
+ <button data-tool="export">Export matrix</button><button data-action="go" data-id="wiki">Wiki library</button><button data-world="ledger">World turns</button>
  ${origin!==builtInMatrix&&!guide?'<button data-tool="restore">Use original reference</button>':''}
  ${$('workbook-data').textContent.trim()!=='null'?'<button data-action="workbook">Download Excel</button>':''}</div>`;
 }
@@ -144,9 +145,9 @@ function line(r,idx,multi){
  ${detail&&detail!==title?`<p>${esc(shorten(detail))}</p>`:''}
  ${showFormulas&&f?`<code>${esc(shorten(f,280))}</code>`:''}</div>
  <div class="mx-end">${j>=0?`<small>${esc(shorten(r.labels[j],36))}</small><b class="${marked(r,j)?'t-changed':''}">${esc(shorten(value(r,j),55))}</b>`:''}
- ${r.name===V.index&&/^[a-z]+-\d{3}$/.test(r.cells[0]?.v)?'<button class="t-link" data-library="browse" data-group="'+esc(r.cells[0].v.split('-')[0])+'" data-query="'+esc(r.cells[0].v)+'">Find preset</button>':''}${rowButton(idx,'Details ↗')}</div></article>`;
+ ${r.name===K.directory&&K.get(r.cells[0]?.v)?'<button type="button" class="t-link" data-wiki-read="'+esc(r.cells[0].v)+'">Read article ↗</button>':''}${r.name===V.index&&/^[a-z]+-\d{3}$/.test(r.cells[0]?.v)?'<button class="t-link" data-library="browse" data-group="'+esc(r.cells[0].v.split('-')[0])+'" data-query="'+esc(r.cells[0].v)+'">Find preset</button>':''}${rowButton(idx,'Details ↗')}</div></article>`;
 }
-const profiles={...Object.fromEntries(Object.keys(studioSheets).map(n=>[n,[0,3,1]])),[N.presetName]:[0,2,3],[N.sceneName]:[0,1,2],'Library index':[2,3,1],'Coverage Matrix':[3,7,4],'Power Ontology':[2,6,4],'World Index':[3,5,2],'Formula Index':[1,3,2],'References':[1,3,5],'Skill Registry':[0,5,4],'XP Ledger':[0,2,10],'Trigger Ledger':[1,2,11],'Build Queue':[0,8,25],'Effect Budget':[2,1,8],'World Access':[0,5,4],'Model Contract':[1,2,0],'Balance Tests':[0,5,3],'Event Records':[0,5,14]};
+const profiles={...Object.fromEntries(Object.keys(studioSheets).map(n=>[n,[0,3,1]])),[K.directory]:[2,3,1],[K.scenarios]:[0,1,2],[N.presetName]:[0,2,3],[N.sceneName]:[0,1,2],'Library index':[2,3,1],'Coverage Matrix':[3,7,4],'Power Ontology':[2,6,4],'World Index':[3,5,2],'Formula Index':[1,3,2],'References':[1,3,5],'Skill Registry':[0,5,4],'XP Ledger':[0,2,10],'Trigger Ledger':[1,2,11],'Build Queue':[0,8,25],'Effect Budget':[2,1,8],'World Access':[0,5,4],'Model Contract':[1,2,0],'Balance Tests':[0,5,3],'Event Records':[0,5,14]};
 function table(rows,start,multi){
  const blocks=[];
  for(const [idx,r] of rows.entries()){
@@ -168,6 +169,7 @@ function draw(){
  if(Object.hasOwn(M.sheets,sheet)&&!multi)$('mx-scenario').innerHTML+='<button class="t-link" data-world="ledger">View my turn analysis ↗</button>';
  if(!multi&&[V.species,V.vessel].includes(sheet))$('mx-scenario').innerHTML+='<button class="t-link" data-library="limits">Open species & vessels ↗</button>';
  if(!multi&&sheet===V.index)$('mx-scenario').innerHTML+='<button class="t-link" data-library="browse">Browse presets ↗</button>';
+ if(!multi&&Object.hasOwn(K.sheets,sheet))$('mx-scenario').innerHTML+='<button class="t-link" data-wiki-read="'+(sheet.startsWith('Survival')?'survival-01':sheet===K.rules.growth.name?'candidate-01':sheet===K.rules.care.name?'herb-01':sheet===K.directory?'':'skill-01')+'">Open Wiki ↗</button>';
  if(!multi&&Object.hasOwn(N.sheets,sheet))$('mx-scenario').innerHTML+='<button class="t-link" data-action="go" data-id="social">Open Social life ↗</button>';
  const tool=Object.keys(W.models).find(k=>W.models[k].sheet===sheet);
  if(tool&&!multi)$('mx-scenario').innerHTML+='<button class="t-link" data-world="'+tool+'">Open '+esc(W.models[tool].label)+' ↗</button>';

@@ -9,9 +9,16 @@ const TM=require('../site/atlas/turn-matrix.js');
 const F=require('../site/atlas/world-atlas.js'),L=require('../site/atlas/load-matrix.js');
 const world=F.catalog(library.stories,data),T=require('../site/atlas/world-turns.js');
 const Social=require('../site/atlas/social.js');
-const extended=C.rules({...data,...W.cached,...TM.sheets,...L.sheets,...Social.sheets});
-assert.equal(Object.keys(extended).length,100);
+const Wiki=require('../site/atlas/wiki.js');
+const extended=C.rules({...data,...W.cached,...TM.sheets,...L.sheets,...Social.sheets,...Wiki.sheets});
+assert.equal(Object.keys(extended).length,108);
 assert.deepEqual(require('./build-member.cjs').fullMatrix(data),extended);
+const wikiSources=require('../site/atlas/wiki-sources.js').build(library.stories,data);
+assert.equal(wikiSources.books.length,218);
+const bookConcepts=wikiSources.search('','','Book').concepts;
+assert.equal(bookConcepts.length,253);
+assert.equal(bookConcepts.reduce((total,c)=>total+c.count,0),578);
+assert.equal(extended[Wiki.directory].length,553);
 let socialChecks=0;
 function socialCheck(c,b,person){
  Social.add(b,person);
@@ -50,7 +57,7 @@ for(const [sheet,rows] of Object.entries(extended))rows.forEach((row,i)=>row.for
  const v=book.get(sheet,i,j);
  assert.ok(v===cell.v||cell.v!==''&&cell.v!=null&&Number.isFinite(v)&&Math.abs(v-Number(cell.v))<1e-8,sheet+' row '+(i+1)+', column '+(j+1));
 }));
-assert.equal(formulas,1567);
+assert.equal(formulas,1606);
 const mapped=new Set();
 for(const ref of world.books){
  const c=C.createCampaign({title:'Unrelated fixture',reference:ref.title,age:null,genre:'Original'}),b=C.createBranch('Member test');
