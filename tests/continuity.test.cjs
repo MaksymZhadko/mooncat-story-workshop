@@ -20,3 +20,28 @@ test('OOC archives isolate members, reject duplicate and foreign imports, restor
  assert.ok(!db.prepare('SELECT payload FROM ooc_chunks').get().payload.includes('private word'));
  assert.equal((await worker.fetch(new Request(base+'/google/login'),env)).status,503);
 });
+test('Google consent is tied to a session and a unique subject, with no email matching',async t=>{
+ const {db,env}=require('./worker-fixture.cjs')(),worker=(await import('../server/worker.mjs')).default;
+ db.exec(fs.readFileSync('server/continuity.sql','utf8'));
+ const base='https://atlas-crossroads.diperegames.workers.dev',hash=s=>crypto.createHash('sha256').update(s).digest('base64url');
+ db.exec("INSERT INTO app VALUES(1,'test','test')");
+ Object.assign(env,{GOOGLE_CLIENT_ID:'test',GOOGLE_CLIENT_SECRET:'test-only'});
+ for(let i=1;i<=2;i++){
+ db.prepare("INSERT INTO members VALUES(?,?,'approved',1)").run(i,'user'+i);
+ db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(hash('token'+i),i,4102444800);
+ }
+ const send=(p,cookie='',options={})=>worker.fetch(new Request(base+p,{...options,headers:{cookie,Origin:base,...options.headers}}),env);
+ const start=i=>send('/google/link','__Host-atlas-session=token'+i,{method:'POST',body:new URLSearchParams({proof:hash('form:token'+i)})});
+ const callback=(r,i)=>send('/google/callback?code=mock&state='+new URL(r.headers.get('location')).searchParams.get('state'),r.headers.get('set-cookie').split(';')[0]+(i?'; __Host-atlas-session=token'+i:''));
+ const original=global.fetch;t.after(()=>{global.fetch=original});
+ global.fetch=async url=>Response.json(url.endsWith('/token')?{access_token:'fake'}:{sub:'subject-A'});
+ assert.notEqual((await callback(await start(1),2)).status,303);
+ assert.equal(db.prepare('SELECT COUNT(*) n FROM linked_google').get().n,0);
+ assert.equal((await callback(await start(1),1)).status,303);
+ assert.notEqual((await callback(await start(2),2)).status,303);
+ assert.equal(db.prepare('SELECT member FROM linked_google').get().member,1);
+ const login=await callback(await send('/google/login'));assert.equal(login.status,303);
+ assert.match(login.headers.get('set-cookie'),/__Host-atlas-session=/);
+ db.exec("UPDATE members SET status='revoked' WHERE id=1");
+ assert.notEqual((await callback(await send('/google/login'))).status,303);
+});

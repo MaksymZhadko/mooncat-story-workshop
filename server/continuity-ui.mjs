@@ -34,6 +34,20 @@ export function continuityUI(){
  $('oc-bind').onclick=guard(async()=>{await call({op:'bind',label:$('oc-name').value.trim(),profile:$('oc-url').value.trim()});render()});return;
  }
  root.innerHTML='<div class="split"><a target="_blank" rel="noreferrer" href="'+esc(profile.url)+'">'+esc(profile.label)+' ↗</a><small>Manual profile · '+list.length+' archived</small></div><p>Open a run in OOC and use Capture run in the companion. Load the JSON below. Verify the first and last messages and memory coverage before saving.</p><a href="https://github.com/MaksymZhadko/mooncat-story-workshop/raw/main/ATLAS-Companion.zip">Get companion 1.2</a><label>Run file<input type="file" id="oc-file" accept=".json"></label><label>Private run JSON<textarea id="oc-json" rows="4"></textarea></label><button id="oc-preview">Review run</button><div id="oc-result"></div><h2>Saved runs</h2><div id="oc-list"></div>';
+ const runs=new Set(list.map(x=>x.url)),sources=new Map();
+ for(const campaign of state.campaigns)for(const br of campaign.branches){
+ const shelf=br.publication?.shelf;
+ if(!shelf||shelf.label!==profile.label||!['https://ooc.ai/profile',profile.url].includes(shelf.profile))continue;
+ for(const t of shelf.titles)if(t.url.includes('/episode/')&&!runs.has(t.url))sources.set(t.url,t.title);
+ }
+ if(sources.size){
+ const box=document.createElement('details');
+ box.innerHTML='<summary>'+sources.size+' story links awaiting capture</summary><p>These come from shelves labeled '+esc(profile.label)+'. Verify the signed-in source in OOC before capturing. Each link opens a separate run.</p><label>Find an episode<input type="search" placeholder="Title or run ID"></label><div style="max-height:300px;overflow:auto"></div>';
+ const input=box.querySelector('input');
+ const show=()=>{const q=input.value.trim().toLowerCase();
+ box.lastElementChild.innerHTML=[...sources].filter(([url,title])=>(url+title).toLowerCase().includes(q)).map(([url,title])=>'<p><a target="_blank" rel="noreferrer" href="'+esc(url)+'">'+esc(title)+' ↗</a> · '+esc(url.slice(-10))+'</p>').join('')||'<p>No matching episode.</p>'};
+ input.oninput=show;box.ontoggle=()=>{if(box.open)show()};root.firstElementChild.after(box);
+ }
  $('oc-file').onchange=guard(async()=>{const f=$('oc-file').files[0];if(f&&f.size<=8000000)$('oc-json').value=await f.text();else throw Error('Choose a JSON file under 8 MB.')});
  $('oc-preview').onclick=guard(async()=>{
  const d=validate(JSON.parse($('oc-json').value),profile);
