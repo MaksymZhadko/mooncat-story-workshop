@@ -19,12 +19,20 @@ test('GitHub registration, authenticated session, request, owner approval, expir
  const cookies=r=>r.headers.getSetCookie().map(c=>c.split(';')[0]).join('; ');
  const forms=async c=>(await(await call('/',c)).text()).match(/name="proof" value="([^"]+)"/)?.[1];
  const submit=async(c,p,id=0,from=origin)=>call(p,c,{method:'POST',headers:{Origin:from},body:new URLSearchParams({proof:await forms(c),member:String(id)})});
+ let limited=true;
  const sign=async id=>{
   actor=id;
   const r=await call('/login'),u=new URL(r.headers.get('location'));
   assert.equal(u.hostname,'github.com');assert.equal(u.searchParams.get('code_challenge_method'),'S256');
   assert.ok(!u.searchParams.has('scope'));
   assert.equal((await call('/callback?code=dummy&state=invalid',cookies(r))).status,403);
+  if(limited){
+   const original=global.fetch;
+   global.fetch=async()=>new Response('sensitive error',{status:429,headers:{'Retry-After':'125'}});
+   const denied=await call('/callback?code=demo1&state='+u.searchParams.get('state'),cookies(r));
+   assert.equal(denied.status,429);assert.equal(denied.headers.get('Retry-After'),'125');assert.doesNotMatch(await denied.text(),/sensitive error|demo1/);
+   global.fetch=original;limited=false;
+  }
   const auth=await call('/callback?code=dummy&state='+u.searchParams.get('state'),cookies(r));
   assert.equal(auth.status,303);assert.match(auth.headers.get('set-cookie'),/Secure; HttpOnly; SameSite=Lax/);return cookies(auth);
  };

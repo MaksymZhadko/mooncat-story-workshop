@@ -36,10 +36,16 @@ const stop=(msg,code=403)=>page('Access unavailable','<p>'+safe(msg)+'</p>',code
 async function gh(url,body,token){
  const rest=url.startsWith('https://api.github.com/');
  const headers={Accept:rest?'application/vnd.github+json':'application/json','User-Agent':'ATLAS-Crossroads'};
+
  if(rest)headers['X-GitHub-Api-Version']='2026-03-10';
  if(body)headers['Content-Type']='application/json';
  if(token)headers.Authorization='Bearer '+token;
  const res=await fetch(url,{method:body||url.includes('/app-manifests/')?'POST':'GET',headers,body:body?JSON.stringify(body):undefined,redirect:'manual'});
+ if(res.status===429){
+  const seconds=Number(res.headers.get('Retry-After'))||0;
+  const reset=res.headers.get('X-RateLimit-Remaining')==='0'?Number(res.headers.get('X-RateLimit-Reset'))-now():0;
+  throw Object.assign(new Error('GitHub 429'),{retry:Math.ceil(Math.max(60,seconds,reset||0))});
+ }
  if(!res.ok)throw new Error('GitHub '+res.status);
  return res.json();
 }
@@ -76,11 +82,15 @@ async function oauth(req,env,url,a){
  }
  const p=await proof(req,env,url,'login');
  if(!p)return stop('The sign-in expired or was cancelled. Start again from Account.');
+ let step='app configuration';try{
  const secret=await unseal(env,'github:'+a.client,a.secret);
+ step='token exchange';
  const auth=await gh('https://github.com/login/oauth/access_token',{client_id:a.client,client_secret:secret,code:url.searchParams.get('code'),redirect_uri:BASE+'/callback',code_verifier:p.verifier});
  if(!auth.access_token)return stop('GitHub did not complete sign-in. Please retry.');
+ step='account verification';
  const u=await gh('https://api.github.com/user',null,auth.access_token);
  if(!Number.isSafeInteger(u.id)||u.id<1||!u.login||u.type!=='User')return stop('A personal GitHub identity is required.');
+ step='session creation';
  const token=rand(),until=now()+28800;
  const batch=[
   env.DB.prepare('INSERT INTO members(id,login,status,changed) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET login=excluded.login').bind(u.id,u.login,u.id===OWNER?'approved':'new',now()),
@@ -89,6 +99,13 @@ async function oauth(req,env,url,a){
  ];
  await env.DB.batch(batch);
  return redirect('/',[cookie('flow','',0),cookie('session',token,28800)]);
+ }catch(err){
+  if(err.retry){
+   const response=stop('GitHub temporarily limited login requests. Wait '+err.retry+' seconds, then return to Account and sign in again. Your saves are unchanged.',429);
+   response.headers.set('Retry-After',String(err.retry));
+   return response;
+  }
+  return stop('Sign-in failed during '+step+(/^GitHub [0-9]{3}$/.test(err.message)?' ('+err.message+')':'')+'. Return to Account to retry.',502)}
 }
 async function route(req,env){
  const url=new URL(req.url),p=url.pathname;
