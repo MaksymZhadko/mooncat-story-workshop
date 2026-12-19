@@ -1,5 +1,7 @@
 /* Signed-in campaign sync. D1 has no native per-user policies. Scope every statement. */
 import '../site/atlas/engine.js';
+import createTheatre from '../site/atlas/theatre.js';
+const theatreRules=createTheatre();
 import * as CoreModule from '../site/atlas/core.js';
 const C=Reflect.get(CoreModule,'default')||globalThis.AtlasCore;
 const enc=new TextEncoder(),bytes=x=>enc.encode(x),decode=x=>new TextDecoder('utf-8',{fatal:true}).decode(x);
@@ -22,6 +24,7 @@ const params=(owner,id,v,g)=>({name:'AES-GCM',iv:bin(g),additionalData:bytes('AT
 function checked(c){
  if(!c||!okID(c.id))throw Error('Invalid campaign ID');
  C.validateState({...C.blank(),campaigns:[c]});
+ for(const b of c.branches)theatreRules.validate(b.astraing);
  return c;
 }
 async function unpack(env,owner,id){

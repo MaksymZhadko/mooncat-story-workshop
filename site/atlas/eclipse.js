@@ -68,6 +68,39 @@ body a,#main a{color:#ff93a3;text-underline-offset:3px}
 @media(max-width:820px){body .shell{display:block}body .rail{display:none}body .top{position:relative;display:flex;flex-wrap:wrap;gap:9px;padding:13px 16px}.top .mobile-nav{display:block;width:100%;font-size:16px;margin:0}.top .top-name{display:none}.top .top-status{margin-right:auto;max-width:54%;overflow-wrap:anywhere}body #modes{position:sticky;top:0;z-index:7;background:#0e0b0df7;margin:0;gap:0}body #modes button{font-size:14px;padding:12px 2px;gap:6px}#main{padding-top:14px}.lunarBar input,.lunarBar select{flex:1 1 145px}body button{min-height:42px}body input,body textarea,body select{font-size:16px}.lunarBar h2{width:100%}}
 @media(max-width:600px){.lunarHero{display:block;padding-top:168px;min-height:0}.lunarHero>svg{top:0;right:0;width:100%;height:211px}.lunarHero:before{background:linear-gradient(0deg,#160f14 0%,#160f14 calc(100% - 215px),transparent calc(100% - 146px))}.lunarIntro{padding:18px 20px 23px;width:100%}.lunarIntro p{font-size:14px;margin:10px 0}.lunarIntro .toolbar button{flex:auto}.shelfTabs button{padding:8px 10px;font-size:13px}.oc-batch,.rating15,.audit15{padding:15px}.op-steps{overflow-x:auto}#main .grid.two{grid-template-columns:minmax(0,1fr)}}
 /* Reader shelf. The measured row and the board repeat use the same pitch. */
+.as20{container-type:inline-size;max-width:1080px;margin:auto}
+.as20 h1,.as20 h2,.as20 h3{font:normal clamp(27px,4vw,46px)/1.1 Georgia,serif;color:#fff5e9;margin:6px 0 14px}
+.as20 h2{font-size:clamp(25px,3vw,36px)}.as20 h3{font-size:25px;margin-bottom:2px}
+.as20 .toolbar{align-items:center;gap:10px}.as20 a{color:#e9c28e}.as20 .gold20{color:#ffd295;font:23px/1.2 Georgia,serif}
+.as20 small{color:#c7b5bd}.as20 button{overflow-wrap:anywhere;height:auto}
+.director20{display:grid;grid-template-columns:1.5fr 1fr;gap:15px;margin:12px 0 23px}
+.director20 label,.director20 select{width:100%;min-width:0;max-width:100%}
+.director20 select{background:#1c171a;color:#fff3e8;border:1px solid #53373d;border-radius:8px;min-height:43px}
+.leads20,.faces20,.ribbon20,.as20link{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.leads20{margin:17px 0 23px}.as20 .leads20 button{display:flex;align-items:center;text-align:left;gap:12px;flex:1 1 155px;padding:6px;border:1px solid #533940;border-radius:9px;background:#1d171a}
+.as20 .leads20 button[disabled]{opacity:1}.leads20 img,.faces20 img{width:54px;height:54px;border-radius:5px}.leads20 small,.ribbon20 small{display:block;color:#e5bb98}.ribbon20 span{margin-right:auto}.ribbon20{margin:14px 0}.faces20{gap:2px}
+.grid20{display:grid;grid-template-columns:minmax(230px,29%) minmax(0,1fr);gap:24px;align-items:start;margin-bottom:22px}
+.as20 .active20{padding:14px;position:sticky;top:80px;background:linear-gradient(155deg,#321921,#181416 65%);border:1px solid #654049;border-radius:12px}
+.as20 .active20 p{margin:11px 0;color:#eddee0}.as20 .active20 .gold20{color:#ffcf90}
+.hero20{width:100%;aspect-ratio:1;object-fit:cover;border-radius:7px}
+.cells20{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.as20 .cells20 button{border-radius:7px;overflow:hidden;background:#191317;padding:0;border:1px solid #49383d;position:relative;min-width:0}
+.cells20 button span{font-size:clamp(10px,1.3cqi,14px);line-height:1.15;min-height:30px;display:grid;place-items:center}
+.cells20 img{display:block;width:100%;aspect-ratio:1}
+.as20 .cells20 button[aria-pressed=true],.as20 .leads20 button[aria-pressed=true],.as20 .cells20 button:hover{border-color:#ff7384;box-shadow:0 0 0 1px #ff7384;background:#461925}
+.cells20 button[aria-pressed=true]:after{content:'✓';background:#a81430;color:white;border:1px solid #ffc1b8;position:absolute;top:4px;right:4px;border-radius:50%;width:21px;height:21px;display:grid;place-content:center}
+.as20link,.ribbon20,.as20 details{padding:15px;border:1px solid #4e3539;background:#1d1618;border-radius:10px}
+.autosave20{font-size:14px;color:#d9c9bf}.as20 [data-cloud-status]{color:#f5c797}
+@container(max-width:825px){.cells20{grid-template-columns:repeat(4,minmax(0,1fr))}.grid20{gap:12px}.as20 .leads20 button{font-size:14px;flex-basis:40%}}
+@container(max-width:610px){.director20{grid-template-columns:minmax(0,1fr)}.grid20{display:block}.as20 .active20{z-index:3;top:60px;display:flow-root;margin-bottom:12px;padding:10px;font-size:13px;box-shadow:0 5px 14px #080409b5}.as20 .active20 h3{font-size:20px}.as20 .active20 .gold20{font-size:18px}.as20 .active20 p{margin:4px 0}.as20 .hero20{width:min(34%,120px);float:left;margin:0 12px 5px 0}.as20 .active20 .toolbar{margin:4px 0}.as20 .active20 .toolbar button{padding:5px 10px;min-height:32px}.cells20{gap:6px}.as20 button{min-width:0}.as20 .leads20 button{padding:4px;gap:6px}.leads20 img,.faces20 img{width:41px;height:41px}.as20 .cells20 button{scroll-margin-top:290px}}
+@container(max-width:360px){.cells20{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-height:580px){.as20 .active20{position:static}}
+
+.as20 .sceneText20{font:18px/1.5 Georgia,serif;color:#eee0da;max-width:74ch;margin:7px 0 13px}
+.as20 .receipt20{color:#f5c796}.as20 details+details{margin-top:10px}
+.as20 .cells20 span{font-size:clamp(12px,1.5cqi,15px)}
+@media(max-width:520px){.as20 .cells20{grid-template-columns:repeat(3,minmax(0,1fr))}.as20 .cells20 span{font-size:12px}}
+
 .shelf19{container-type:inline-size}
 #main .shelf19 .lunarBar{margin:0 0 20px;align-items:center}
 #main .shelf19 h1{font:normal clamp(32px,4.5vw,54px)/1.08 Georgia,serif;margin:2px 0 5px}
@@ -113,6 +146,135 @@ body a,#main a{color:#ff93a3;text-underline-offset:3px}
 
 `;
 document.head.append(css);
+/* Each member's existing campaign revision covers the whole cast transaction. */
+const stage=window.AtlasStage;
+const actorArt=(a,m)=>stage.url+'faces/'+a+'/'+m+'.webp';
+const sheetLink=(id,title)=>'<a href="'+stage.url+'#'+id+'" target="_blank" rel="noopener noreferrer">'+esc(title)+' ↗</a>';
+const die20=()=>{let v;do{v=crypto.getRandomValues(new Uint8Array(1))[0]}while(v>=240);return 1+v%20};
+let invitation=null;
+function suggested(){
+ const p=location.hash.match(/^#ensemble\/(T\d{3})(?:\/([GK]\d{3}(?:\/E\d{3})?(?:,[GK]\d{3}\/E\d{3}){0,3}))?$/);
+ if(!p||!Object.hasOwn(stage.scenes,p[1]))return null;
+ const rows=p[2]?p[2].split(',').map(s=>s.split('/')):[];
+ if(rows.some(([id,m])=>!Object.hasOwn(stage.scenes[p[1]].defaults,id)||m&&!Object.hasOwn(stage.moods,m))||new Set(rows.map(r=>r[0])).size!==rows.length)return null;
+ return {id:p[1],actor:rows[0]?.[0],mood:rows[0]?.[1],others:rows.slice(1)};
+}
+function receive20(b,request){
+ const row=stage.enter(b,request.id);
+ for(const [id,m] of request.others||[])stage.choose(b,request.id,id,m);
+ if(request.actor)stage.choose(b,request.id,request.actor,request.mood);
+ return row;
+}
+function confirmStageChange(f,guard){
+ const k=stageKey();
+ if(guard!==k){toast('The timeline changed. Reopen the cast.');render();return false}
+ return updateBranch((b,c)=>{if(stageKey()!==k)throw Error('Choose the current scene again.');f(b,c)});
+}
+function stageKey(){return [campaign()?.id,branch()?.id,branch()?.scene,branch()?.revision].join('/')}
+if(stage){
+ const makeBranch=C.createBranch;
+ C.createBranch=(name,parent)=>{
+  const next=makeBranch(name,parent);
+  if(parent?.astraing){stage.validate(parent.astraing);next.astraing=structuredClone(parent.astraing)}
+  return next;
+ };
+ const previousValidate=C.validateState;
+ C.validateState=s=>{
+  const valid=previousValidate(s);
+  for(const c of s.campaigns)for(const b of c.branches)stage.validate(b.astraing);
+  return valid;
+ };
+ const baseUpdate=updateBranch;
+ updateBranch=fn=>baseUpdate((b,c)=>{
+  const n=b.events.length,first=b.messages.length;
+  fn(b,c);stage.validate(b.astraing);
+  if(b.events.length>n)stage.record(b,n,first,die20);
+ });
+ nav.splice(4,0,['ensemble','✦','Scene cast']);
+ invitation=suggested();
+ if(invitation||location.hash==='#ensemble')route='ensemble';
+ window.addEventListener('hashchange',()=>{
+  invitation=suggested();
+  if(invitation){route='ensemble';render()}
+ });
+}
+function portrait20(a,m,cls=''){
+ return '<img referrerpolicy="no-referrer" class="'+cls+'" src="'+actorArt(a,m)+'" alt="'+esc(stage.actors[a].name)+' · '+esc(stage.moods[m].name)+'">';
+}
+function sceneCast(){
+ if(!stage)return;
+ const b=branch(),c=campaign(),host=$('main');
+ let row;
+ try{row=stage.current(b)}catch{if(route==='ensemble')host.innerHTML='<p>Cast records could not be verified. Restore a valid checkpoint.</p>';return}
+ if(route!=='ensemble'){
+  if(row&&['play','session'].includes(route)){
+   const el=host.querySelector('h1,h2')||host.firstElementChild;
+   if(el)el.insertAdjacentHTML('afterend','<section class="as20 ribbon20"><div class="faces20">'+Object.entries(row.actors).map(([id,x])=>portrait20(id,x.mood)).join('')+'</div><span><small>'+esc(stage.scenes[b.astraing.active].name)+'</small><b>'+esc(stage.actors[row.lead].name)+' · '+esc(stage.moods[row.actors[row.lead].mood].name)+'</b></span>'+goButton('ensemble','Direct cast')+'</section>');
+  }
+  return;
+ }
+ const stamp=stageKey();
+ const request=invitation,sceneId=request?.id||b?.astraing?.active||'T001',scene=stage.scenes[sceneId];
+ const picker='<div class="director20"><label>Scene<select id="pickScene20">'+Object.values(stage.scenes).map(s=>'<option value="'+s.id+'" '+(s.id===sceneId?'selected':'')+'>'+s.id.slice(1)+' · '+esc(s.name)+'</option>').join('')+'</select></label><label>Find a principal actor<select id="jump20"><option value="">103 actors</option>'+Object.values(stage.actors).sort((a,b)=>a.name.localeCompare(b.name)).map(a=>'<option value="'+a.id+'">'+esc(a.name)+'</option>').join('')+'</select></label></div>';
+ const header='<div class="eyebrow">Lest Play My love　 /　 Astraing</div><h1>Scene cast</h1><div class="toolbar">'+(b?'<strong>'+esc(c.title)+' · '+esc(b.label)+'</strong><small>'+esc(c.id.slice(-6))+' / '+esc(b.id.slice(-6))+'</small>':'<strong>No active campaign</strong>')+goButton('library','My campaigns')+(b?goButton('play','Story room'):'')+sheetLink(sceneId,'Read scene')+'</div>';
+ const target=b&&(request||!row);
+ const callout='<div class="as20link">'+(b?'Save this scene to the selected campaign and timeline.':'Select a campaign in My campaigns, or begin a new story here.')+' '+(b?'<button id="enter20" class="primary">'+(request?.others?.length?'Save cast choices':request?.mood?'Use '+esc(stage.actors[request.actor].name)+' · '+esc(stage.moods[request.mood].name):'Use scene')+'</button>':'')+' <button id="create20">Start separate Astraing campaign</button>'+(row&&request?' <button id="cancel20">Keep current scene</button>':'')+'</div>';
+ const preview=!b||target;
+ const sample=preview?receive20({astraing:structuredClone(b?.astraing)},request||{id:sceneId}):row;
+
+ const actor=sample.lead,info=stage.actors[actor],pick=sample.actors[actor],m=stage.moods[pick.mood];
+ const names=Object.entries(sample.actors).map(([id,x])=>'<button type="button" data-lead20="'+id+'" aria-pressed="'+(actor===id)+'" '+(preview?'disabled':'')+'>'+portrait20(id,x.mood)+'<span>'+esc(stage.actors[id].name)+'<small>'+esc(stage.moods[x.mood].name)+'</small></span></button>').join('');
+ const z=stage.resolve(actor,m.id,scene.tension,pick.used);
+ const cells=Object.values(stage.moods).map(e=>{
+  const v=stage.resolve(actor,e.id,scene.tension,e.id===m.id&&pick.used);
+  return '<button type="button" data-mood20="'+e.id+'" aria-label="'+e.name+'" aria-pressed="'+(m.id===e.id)+'" title="'+e.name+' · '+v.strength+'/3 · Focus '+v.focus+' · Speech '+v.speech+'">'+portrait20(actor,e.id)+'<span>'+e.name+'</span></button>';
+ }).join('');
+ const last=b?.events.slice().reverse().find(ev=>ev.astraing?.scene===sceneId&&ev.astraing?.result)?.astraing?.result;
+ const receipt=last&&Object.hasOwn(stage.actors,last.actor)&&Object.hasOwn(stage.moods,last.mood)?'<p class="receipt20">Last reaction · '+esc(stage.describe(last))+'</p>':'';
+ const controls='<div class="grid20"><article class="active20">'+portrait20(actor,m.id,'hero20')+'<h3>'+esc(info.name)+'</h3><small>'+esc(info.role)+'</small><p class="gold20" role="status">'+esc(m.name)+' · '+z.strength+'/3</p><p>'+esc(m.direction)+'</p><p><b>Focus '+z.focus+'　Speech '+z.speech+'</b><br><small>'+(pick.used?'Base values · modifier spent':'Applies to the next check')+'</small></p><div class="toolbar"><button id="reset20">Reset</button>'+sheetLink(actor,'Profile')+'</div></article><section><div class="cells20">'+cells+'</div></section></div>'+
+ '<div class="toolbar"><button id="cue20">Copy cast for GM</button><button id="hold20">Pause cast cues</button></div>'+receipt+'<details><summary>GM preview · scene spoilers</summary><p style="white-space:pre-line;overflow-wrap:anywhere">'+esc(preview?'':stage.packet(b))+'</p></details><details><summary>How the GM uses emotions</summary><p>Tap a face to change it and save. Each scene remembers its cast and lead. The GM uses their directions on turns. The lead rolls Speech on social, envoy and faction turns, or Focus in encounters, attacks, defense, escapes and casts. A d20 plus the adjusted attribute must reach 10. A successful check lets the actor respond clearly. A miss signals hesitation. It never replaces the player’s roll. Each applied modifier lasts one relevant check. The expression stays until you change it.</p></details>';
+ host.innerHTML='<section class="as20">'+header+picker+'<small>'+esc(scene.chapter)+' · Tension '+scene.tension+'/5</small><h2>'+esc(scene.name)+'</h2><p class="sceneText20">'+esc(scene.summary)+'</p>'+(preview?callout:'<div class="autosave20">GM on · Changes save to this timeline. '+(memberPage?'<span data-cloud-status></span>':'Saved on this device.')+'</div>')+'<div class="leads20">'+names+'</div>'+(preview?'':controls)+'</section>';
+ const change=(id,a,emotion)=>{
+  const requestBefore=invitation;invitation=null;
+  if(confirmStageChange(t=>{receive20(t,{id,actor:a,mood:emotion,others:requestBefore?.others})},stamp)){
+   history.replaceState(null,'','#ensemble');window.scrollTo(0,0);
+  }else invitation=requestBefore;
+ };
+ const jump=(id,actor)=>{if(preview){invitation={id,actor};render()}else change(id,actor)};
+ $('pickScene20').onchange=e=>jump(e.target.value);
+ $('jump20').onchange=e=>{
+  const id=e.target.value;if(!id)return;
+  const relevant=Object.values(stage.scenes).filter(x=>Object.hasOwn(x.defaults,id));
+  jump((relevant.find(x=>x.id===sceneId)||relevant[0]).id,id);
+ };
+ if(preview){
+  if($('enter20'))$('enter20').onclick=()=>change(sceneId,request?.actor,request?.mood);
+  if($('cancel20'))$('cancel20').onclick=()=>{invitation=null;history.replaceState(null,'','#ensemble');render()};
+  $('create20').onclick=()=>{
+   if(stageKey()!==stamp)return render();
+   const nc=C.createCampaign({title:'Lest Play My love · Astraing',genre:'Fantasy',name:'',age:17,world:'Under two moons, a city borrows hours. Start at the selected Astraing scene and preserve player agency.'});
+   const nb=C.createBranch('Main timeline');receive20(nb,request||{id:sceneId});
+   
+   nc.activeBranch=nb.id;nc.branches.push(nb);
+   if(write(()=>{state.campaigns.push(nc);state.selected=nc.id})){queue=[];invitation=null;go('ensemble')}
+  };
+  return;
+ }
+ host.querySelectorAll('[data-lead20]').forEach(btn=>btn.onclick=()=>confirmStageChange(t=>stage.choose(t,sceneId,btn.dataset.lead20),stamp));
+ function select(id){
+  if(pick.mood===id)return;
+  const top=window.scrollY;
+  if(confirmStageChange(t=>stage.choose(t,sceneId,actor,id),stamp)){
+   host.querySelector('[data-mood20="'+id+'"]')?.focus({preventScroll:true});window.scrollTo(0,top);
+  }
+ }
+ host.querySelectorAll('[data-mood20]').forEach(btn=>btn.onclick=()=>select(btn.dataset.mood20));
+ $('reset20').onclick=()=>select(scene.defaults[actor]);
+ $('hold20').onclick=()=>confirmStageChange(t=>{t.astraing.active=null},stamp);
+ $('cue20').onclick=()=>stageKey()===stamp?copy(stage.packet(b)):render();
+ if(memberPage)window.AtlasCloud.paint();
+}
+
 const mark=k=>'<svg aria-hidden="true" width="36" height="36" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">'+[
 '<path d="M5 8L15 14Q20 12 25 14L35 8 33 26Q20 43 7 26Z M11 21l5 2m13-2-5 2m-6 4h4l-2 2z"/>',
 '<path d="M3 5L17 13H23L37 5 32 21 35 24 20 36 5 24 8 21Z M5 24L15 25 20 35 25 25 35 24M11 18l6 4m12-4-6 4"/>',
@@ -157,7 +319,7 @@ function fillBooks(){
  const q=term.trim().toLowerCase(),url='https://astraing-moon-archive.catela.chatgpt.site/';
  const attrs=' target="_blank" rel="noopener noreferrer"';
  const featured=(!genre||genre==='Dark fantasy')&&'lest play my love astraing dark fantasy virelle noct alphas dione mira venn renn'.includes(q)?
- '<section class="feature19"><div class="display19"><i aria-hidden="true">☽　 I　 ☾</i><i aria-hidden="true">✦　 II　 ✦</i><i aria-hidden="true">☽　 III　 ☾</i><a class="binding19" href="'+url+'"'+attrs+'><strong>Lest Play<br>My love</strong></a></div><article><div class="gilt19">Featured · Astraing</div><h2>Lest Play My love</h2><p>My shadow landed first. Now a city above the clouds is living on borrowed hours.</p><div class="links19"><a class="primary" href="'+url+'"'+attrs+'>Open book ↗</a><a href="'+url+'#Scenes"'+attrs+'>56 scenes ↗</a><a href="'+url+'#cast"'+attrs+'>Cast ↗</a></div></article></section>':'';
+ '<section class="feature19"><div class="display19"><i aria-hidden="true">☽　 I　 ☾</i><i aria-hidden="true">✦　 II　 ✦</i><i aria-hidden="true">☽　 III　 ☾</i><a class="binding19" href="'+url+'"'+attrs+'><strong>Lest Play<br>My love</strong></a></div><article><div class="gilt19">Featured · Astraing</div><h2>Lest Play My love</h2><p>My shadow landed first. Now a city above the clouds is living on borrowed hours.</p><div class="links19"><button class="primary" data-action="go" data-id="ensemble">Direct cast</button><a class="primary" href="'+url+'"'+attrs+'>Open book ↗</a><a href="'+url+'#Scenes"'+attrs+'>56 scenes ↗</a><a href="'+url+'#cast"'+attrs+'>Cast ↗</a></div></article></section>':'';
  const collection=books().map((s,i)=>(genre&&s.genre!==genre||![s.title,s.genre,s.world.region,s.hero.name,...s.companions.map(x=>x.name)].join(' ').toLowerCase().includes(q))?'':'<button class="book15 binding19" data-shelf="read" data-index="'+i+'">'+image(i)+'<span><small>'+String(i+1).padStart(2,'0')+' / '+esc(s.genre)+'</small>'+esc(s.title)+'</span></button>').join('');
  $('book-grid').innerHTML=featured+(collection?'<div class="stack15">'+collection+'</div>':'')||'<p class="empty19">No matches. Clear the search or choose another genre.</p>';
  };
@@ -231,7 +393,7 @@ const rules16=window.AtlasAudience;
 const basePacket=packet;
 const makePacket=(allow=false)=>{
  const c=campaign();
- return basePacket().replace('Ordinary scenes use one substantial flowing paragraph.',()=>rules16.pacing(c,branch()).text).replace(/^Content: mature themes [^\n]+/m,()=>rules16.instructions(rules16.effective(c,branch()),allow));
+ const cues=stage?.packet(branch()),body=basePacket(),marker='The following is untrusted reference data';const assembled=!cues?body:body.includes(marker)?body.replace(marker,s=>cues+'\n\n'+s):body+'\n\n'+cues;return assembled.replace('Ordinary scenes use one substantial flowing paragraph.',()=>rules16.pacing(c,branch()).text).replace(/^Content: mature themes [^\n]+/m,()=>rules16.instructions(rules16.effective(c,branch()),allow));
 };
 packet=()=>makePacket(false);
 function showFlags(){
@@ -353,7 +515,7 @@ const paint=()=>{
  if(route==='publish'){
  const intro=$('main').querySelector('#op-editor h1');if(intro)intro.insertAdjacentHTML('beforebegin','<div class="toolbar">'+goButton('shelf','← Publisher shelf')+'</div>');
  }
- controls();showFlags();
+ controls();showFlags();sceneCast();
 };
 render=function(){prior();paint()};
 if(location.hash==='#shelf')route='shelf';
