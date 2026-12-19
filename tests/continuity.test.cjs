@@ -18,6 +18,24 @@ test('OOC archives isolate members, reject duplicate and foreign imports, restor
  assert.deepEqual(await (await post(1,{op:'read',run})).json(),data);
  assert.equal((await (await post(2,{op:'list'})).json()).list.length,0);
  assert.ok(!db.prepare('SELECT payload FROM ooc_chunks').get().payload.includes('private word'));
+ const cap={op:'capture',member:data.member,url:data.url,timeline:'CMP123456/BRN123456',before:7000,after:2000,bucket:'general',text:'private test reply',outcome:'answered',revision:0};
+ const list={...cap,op:'tests'};
+ assert.equal((await post(2,cap)).status,409);
+ assert.equal((await post(1,{...cap,profile:profile+'x'})).status,409);
+ assert.equal((await post(1,{...cap,after:1999})).status,409);
+ assert.equal((await post(1,cap)).status,200);
+ assert.equal((await post(1,{...cap,revision:1})).status,409);
+ assert.equal((await post(1,{...cap,revision:1,bucket:'adult',text:'changed'})).status,409);
+ assert.equal((await post(1,{op:'record',revision:1,general:0,adult:0})).status,409);
+ const log=await (await post(1,list)).json();
+ assert.equal(log.rows[0].text,cap.text);assert.equal(log.budget.general,5000);
+ assert.ok(!db.prepare('SELECT payload FROM ooc_tests').get().payload.includes(cap.text));
+ const other={...cap,timeline:'CMP123456/BRN876543',text:'adult reply',bucket:'adult'};
+ assert.equal((await (await post(1,{...other,op:'tests'})).json()).rows.length,0);
+ assert.equal((await post(1,other)).status,409);
+ assert.equal((await post(1,{...other,revision:1})).status,200);
+ assert.equal((await post(1,{...other,revision:2,before:2000,after:2000})).status,200);
+ assert.deepEqual(await (await post(1,{op:'budget'})).json(),{general:5000,adult:5000,revision:3});
  assert.equal((await worker.fetch(new Request(base+'/google/login'),env)).status,503);
 });
 test('Google consent is tied to a session and a unique subject, with no email matching',async t=>{

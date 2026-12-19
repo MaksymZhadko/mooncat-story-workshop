@@ -1,10 +1,10 @@
 {
   "manifest_version": 3,
   "name": "ATLAS Story Companion",
-  "description": "Open the encrypted ATLAS batch queue or transfer selected story excerpts between your tabs.",
-  "version": "1.3.0",
+  "description": "Send a selected OOC reply to the paired ATLAS test log for review, or open batch import.",
+  "version": "1.4.0",
   "minimum_chrome_version": "120",
-  "permissions": ["activeTab", "scripting", "storage", "alarms"],
+  "permissions": ["activeTab", "scripting", "storage", "alarms", "contextMenus"],
   "incognito": "not_allowed",
   "action": { "default_popup": "popup.html", "default_title": "ATLAS Story Companion" },
   "background": { "service_worker": "expiry.js" },

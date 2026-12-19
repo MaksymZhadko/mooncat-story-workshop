@@ -189,17 +189,17 @@ const rules16=window.AtlasAudience;
 const basePacket=packet;
 const makePacket=(allow=false)=>{
  const c=campaign();
- return basePacket().replace('Ordinary scenes use one substantial flowing paragraph.',()=>rules16.pacing(c,branch()).text).replace(/^Content: mature themes [^\n]+/m,()=>rules16.instructions(c,allow));
+ return basePacket().replace('Ordinary scenes use one substantial flowing paragraph.',()=>rules16.pacing(c,branch()).text).replace(/^Content: mature themes [^\n]+/m,()=>rules16.instructions(rules16.effective(c,branch()),allow));
 };
 packet=()=>makePacket(false);
 function showFlags(){
  const c=campaign();if(!c)return;
- const f=rules16.flags(c),adult=rules16.restricted(c);
- const label=c.audience==='general'?'General':adult?'18+':'Unrated · General limits';
+ const f=rules16.flags(rules16.effective(c,branch())),adult=rules16.restricted(rules16.effective(c,branch()));
+ const label=branch()?.manualGeneral?'General override':c.audience==='general'?'General':adult?'18+':'Unrated · General limits';
  const host=$('main');
  if(['settings','play','session'].includes(route)){
  const details=document.createElement('details');details.className='rating15';
- details.innerHTML='<summary>GM limits · '+label+' · '+(f.mature?'Mature themes on':'Low intensity')+'</summary><p style="white-space:pre-line">'+esc(rules16.instructions(c))+'</p><p>'+ (f.romance?'Scene check available. Check consent again for every scene.':'Intimacy off. A rating alone never enables it.')+'</p>'+(route==='settings'?'':goButton('settings','Review GM settings'));
+ details.innerHTML='<summary>GM limits · '+label+' · '+(f.mature?'Mature themes on':'Low intensity')+'</summary><p style="white-space:pre-line">'+esc(rules16.instructions(rules16.effective(c,branch())))+'</p><p>'+ (f.romance?'Scene check available. Check consent again for every scene.':'Intimacy off. A rating alone never enables it.')+'</p>'+(route==='settings'?'':goButton('settings','Review GM settings'));
  const pace=rules16.pacing(c,branch()),stats=pace.stats;
  const names={auto:'Automatic',normal:'Standard',dialogue:'Short dialogue',scene:'Developed scene'};
  const box=document.createElement('section');box.className='oc-batch';
@@ -216,6 +216,15 @@ function showFlags(){
  details.append(box);
  const target=host.querySelector('.rating15')||host.querySelector('h1,h2')||host.firstElementChild;
  if(target)target.after(details);
+ if(route==='settings'&&memberPage&&window.manual18&&c.source?.startsWith('OOC run · ')){
+ const node=document.createElement('details');node.id='manual18';node.className='audit15';node.innerHTML='<summary>Loading manual OOC tests…</summary>';details.after(node);
+ window.manual18(node,c,branch()).catch(e=>{node.textContent=e.message});
+ if(branch().manualGeneral){
+ const undo=document.createElement('button');undo.textContent='Remove General override';
+ undo.onclick=()=>{if(c===campaign()&&undo.isConnected)updateBranch(x=>delete x.manualGeneral)};
+ box.append(undo);
+ }
+ }
  }
  if(route==='settings'){
  const form=$('boundaries-form');
@@ -235,7 +244,7 @@ function showFlags(){
  scene.insertAdjacentHTML('beforeend',' <button type="button" id="once16">Copy GM packet for this scene</button><p>This checks eligibility now. The next ordinary GM packet returns to non-intimate play.</p>');
  const key=[c.id,branch().id,branch().revision];
  $('once16').onclick=async()=>{
- if(campaign()!==c||key[1]!==branch()?.id||key[2]!==branch()?.revision||!rules16.flags(c).romance)return toast('The campaign changed. Review the scene again.');
+ if(campaign()!==c||key[1]!==branch()?.id||key[2]!==branch()?.revision||!rules16.flags(rules16.effective(c,branch())).romance)return toast('The campaign changed. Review the scene again.');
  if(!scene.reportValidity())return;
  const d=new FormData(scene),common={adultPresenting:d.has('adult-presenting'),consent:d.has('consent'),capable:d.has('capable'),canStop:d.has('can-stop'),free:d.has('free')};
  const r=C.adultEligibility({enabled:true,self:{...common,age:c.character.age},partner:{...common,age:d.get('partner-age')?Number(d.get('partner-age')):null}});

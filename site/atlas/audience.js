@@ -63,6 +63,15 @@ function audienceRules(){
  const text=modes[mode]+continuity+' Treat consecutive narration blocks as one response to my action. Do not take a second turn, resolve an unchosen action or award progress twice. Stop when my input matters.';
  return {stats,mode,setting,text};
  }
- return {restricted,safeAge,flags,canView,review,receipt,instructions,history,pacing};
+ function analyze(rows,bucket){
+ const lengths=rows.filter(r=>r.outcome==='answered').map(r=>r.text.length).sort((a,b)=>a-b);
+ const n=lengths.length,median=n?(lengths[Math.floor((n-1)/2)]+lengths[Math.floor(n/2)])/2:0;
+ const count=k=>rows.filter(r=>r.outcome===k).length;
+ return {answered:n,redirected:count('redirected'),refused:count('refused'),unclear:count('unclear'),
+ mode:n<5?null:median<=850?'dialogue':median>=1600?'scene':'normal',
+ strict:bucket==='general'||count('refused')+count('redirected')>=2};
+ }
+ function effective(c,b){return b?.manualGeneral?{...c,audience:'general',boundaries:{}}:c}
+ return {effective,analyze,restricted,safeAge,flags,canView,review,receipt,instructions,history,pacing};
 }
 if(typeof module!=='undefined'&&module.exports)module.exports=audienceRules;else window.AtlasAudience=audienceRules();

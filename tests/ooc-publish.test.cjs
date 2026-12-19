@@ -40,3 +40,22 @@ test('Companion pull ignores hidden and third party links and keeps episodes sep
  assert.ok((await page('pull','mismatch','',Date.now()+10000)).error)}
  finally{delete global.location;delete global.document;delete global.window}
 });
+test('Manual delivery targets the paired ATLAS document only and rejects another run',async()=>{
+ const vm=require('node:vm'),fs=require('node:fs');
+ let clicked,delivered=0,badge;
+ const url='https://ooc.ai/story/'+'a'.repeat(24)+'/episode/'+'b'.repeat(24);
+ const p={target:JSON.stringify({url}),tab:5,until:Date.now()+10000};
+ const noop={addListener(){}};
+ const chrome={runtime:{onInstalled:noop},alarms:{onAlarm:noop},tabs:{onRemoved:noop,update(){}},
+ contextMenus:{onClicked:{addListener(fn){clicked=fn}}},action:{setBadgeText(x){badge=x.text}},storage:{session:{get:async()=>({paired18:p})}},
+ scripting:{executeScript:async x=>{
+ assert.equal(x.target.tabId,5);
+ if(!x.args)return [{result:p.target,documentId:'paired'}];
+ assert.equal(x.target.documentIds[0],'paired');assert.equal(x.args[1],'reply');delivered++;return [{result:true}];
+ }}};
+ vm.runInNewContext(fs.readFileSync('companion/expiry.js','utf8'),{chrome,URL});
+ const info={menuItemId:'log18',selectionText:'reply',pageUrl:url};
+ await clicked({...info,pageUrl:url+'x'});assert.equal(delivered,0);assert.equal(badge,'!');
+ await clicked(info);assert.equal(delivered,1);assert.equal(badge,'OK');
+ p.until=0;await clicked(info);assert.equal(delivered,1);
+});

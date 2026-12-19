@@ -14,6 +14,26 @@ async function clear(){
  el('preview').value='';el('put').disabled=true;el('note').textContent='Transfer cleared.';
 }
 const protect=fn=>async()=>{try{await fn()}catch(e){el('note').textContent=e.message}};
+const settings18='https://atlas-crossroads.diperegames.workers.dev/play#settings';
+el('unpair').onclick=protect(async()=>{
+ await chrome.storage.session.remove('paired18');await chrome.action.setBadgeText({text:''});
+ el('pairnote').textContent='Disconnected.';
+});
+el('pair').onclick=protect(async()=>{
+ const [t]=await chrome.tabs.query({active:true,currentWindow:true});
+ if(t.url!==settings18){await chrome.tabs.create({url:settings18});return}
+ const [r]=await chrome.scripting.executeScript({target:{tabId:t.id},func:()=>{
+ const box=document.getElementById('manual18');
+ if(location.href!=='https://atlas-crossroads.diperegames.workers.dev/play#settings'||!box?.dataset.target)return null;
+ box.open=true;box.scrollIntoView({block:'center'});return box.dataset.target;
+ }});
+ if(!r?.result)throw Error('Choose an imported episode or chat and wait for the log to load.');
+ const {member,url,profile,timeline}=JSON.parse(r.result);
+ if(!confirm('Pair '+member+' with '+profile+' for '+url+' on '+timeline+'? Check that you are using that OOC profile.'))return;
+ await chrome.storage.session.set({paired18:{tab:t.id,target:r.result,until:Date.now()+3600000}});
+ await chrome.action.setBadgeText({text:'ON'});
+ el('pairnote').textContent='Paired for one hour. Leave Settings open. Right-click your selected reply on the matching OOC run.';
+});
 el('pull').onclick=protect(async()=>{
  const label=el('label').value.trim(),member='@'+el('member').value.trim().replace(/^@/,'');
  if(!label||!/^@[a-z0-9-]{1,39}$/i.test(member))throw Error('Enter both account names.');
@@ -47,6 +67,12 @@ el('put').onclick=protect(async()=>{
 });
 protect(async()=>{
  const [target]=await chrome.tabs.query({active:true,currentWindow:true});
+ const {paired18}=await chrome.storage.session.get('paired18');
+ if(paired18?.until>Date.now())el('pairnote').textContent='Paired. Right-click the selected reply on the matching run. A ! badge means delivery failed. Verify the episode, pairing and empty reply field.';
+ if(target?.url===settings18||/^https:\/\/ooc\.ai\/(story\/[^/]+\/episode|character\/[^/]+\/chat)\//.test(target?.url)){
+ if(target.url===settings18)el('pair').textContent='Pair this timeline';
+ el('note').textContent='Manual capture only. Verify your OOC profile before sending.';
+ for(const k of ['start','preview','put','clear'])el(k).hidden=true;return}
  if(target?.url==='https://atlas-crossroads.diperegames.workers.dev/play#ooc'){
  el('note').textContent='Verify your member and OOC profile in ATLAS.';for(const k of ['start','preview','put','clear'])el(k).hidden=true;return}
  current=await run('inspect');

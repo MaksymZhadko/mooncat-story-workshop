@@ -56,4 +56,4 @@ No blanket license is granted to imported scenarios, artwork, characters or AI o
 
 [Play](https://atlas-crossroads.diperegames.workers.dev/play#library) · [Create](https://atlas-crossroads.diperegames.workers.dev/play#author) · [Shelf](https://atlas-crossroads.diperegames.workers.dev/play#shelf) · [Batch import and accounts](docs/OOC-continuity.md)
 
-Companion 1.3 opens the encrypted import queue for authorized exports. Earlier instructions for automated chat capture are superseded. OOC profiles are source labels only. Existing Google and GitHub bindings refer to a single approved member.
+Companion 1.4 opens the encrypted import queue for authorized exports. Earlier instructions for automated chat capture are superseded. OOC profiles are source labels only. Existing Google and GitHub bindings refer to a single approved member.

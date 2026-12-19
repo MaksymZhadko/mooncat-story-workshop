@@ -1,4 +1,4 @@
-# ATLAS 3.17 · Moon Studio
+# ATLAS 3.18 · Moon Studio
 
 [Member archive](https://atlas-crossroads.diperegames.workers.dev/play#ooc) · [Reader shelf](https://atlas-crossroads.diperegames.workers.dev/play#shelf) · [Account](https://atlas-crossroads.diperegames.workers.dev/)
 
@@ -13,7 +13,7 @@ Sign in with GitHub first, then link Google from Account. The same approved memb
 3. Keep the same browser profile until the queue is empty. Staged records are encrypted in IndexedDB. Opening the member studio after login or reconnecting resumes pending uploads. Other devices see successfully uploaded records. Do not clear browser storage while uploads are pending.
 4. Choose **Continue with GM** to open the saved campaign or create one from the archive. Review the original scene and proposed memories. Enter verified numeric values before using Local GM. The archive is separate from the 100 active campaign slots. No retroactive XP or duplicate turns.
 
-The optional companion 1.3 opens the batch tool in ATLAS. Unpack ATLAS-Companion.zip and load its folder using Chromium’s extensions page. Reload the extension after updating its files. The browser studio works without installing the extension. This release replaces automatic page scrolling with import of permitted exports. Never upload private exports to a source repository. OOC links alone do not supply history. The importer does not make background requests to OOC, use login cookies or buy credits.
+The optional Companion 1.4 opens the batch tool in ATLAS. Unpack ATLAS-Companion.zip and load its folder using Chromium’s extensions page. Reload the extension after updating its files. The browser studio works without installing the extension. This release replaces automatic page scrolling with import of permitted exports. Never upload private exports to a source repository. OOC links alone do not supply history. The importer does not make background requests to OOC, use login cookies or buy credits.
 
 ## Reader and audience
 
@@ -40,3 +40,13 @@ The paid-test calculator records a user-reported balance difference in one audie
 ## GM response style
 
 In Settings, expand GM limits to change the current timeline. Auto uses the median character count of original OOC replies after at least five answered actions. It groups consecutive GM blocks for one action. Up to 850 characters selects short dialogue, 1,600 or more selects a developed scene, and other cases use standard pacing. These are ATLAS defaults. They do not establish OOC moderation limits. Pacing has no effect on ratings, age checks, consent or credit balances.
+
+## Manual reply log in Opera
+
+1. Extract ATLAS-Companion.zip. In Opera Extensions, enable developer mode and load the extracted folder, or replace your unpacked copy and reload it. Confirm version 1.4.0 and allow the context menu.
+2. In your imported OOC episode or character chat, open ATLAS Settings and wait for Manual OOC tests. Use the extension popup to pair this timeline. Leave Settings open. Pairing lasts one hour.
+3. Check the OOC profile yourself. Record the balance before one action. Select the response on that same episode or chat, then right-click and choose Send reply to ATLAS for review. An exclamation badge means check your pairing, matching URL and empty reply field. Pasting directly into the log also works.
+4. Check the text and title rating. Choose the outcome, enter both balances and confirm. Save once. A free turn has equal balances. The first receipt sets this log’s rating. No rating is inferred from dialogue. The extension cannot authenticate an OOC profile or stop OOC charges.
+5. The encrypted log shows the latest 25 examples per timeline. Account totals include prior manually entered costs. Do not re-enter them. The review suggests General limits for a General source or two or more refusals or redirects in that window. Five answered replies enable a length-based pacing suggestion. Apply explicitly in this timeline. A General override disables mature themes, oppression and intimacy in the GM packet. Remove the override in GM limits to return to existing settings. No permissions are automatically granted.
+
+The log stores private examples separately from story history. Responses never become GM commands. Before self-hosting this version, apply the additive server/continuity.sql schema.

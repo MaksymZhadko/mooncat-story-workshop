@@ -12,8 +12,8 @@ export async function archive(req,env,who,proof,base,{hash,seal,unseal}){
  if(d.op==='record'){
  if(![d.general,d.adult].every(n=>Number.isInteger(n)&&n>=0&&n<=5000)||!Number.isSafeInteger(d.revision))return reply({error:'Enter whole credits from 0 to 5,000 per audience.'},400);
  await q('INSERT OR IGNORE INTO ooc_budget(member) VALUES(?)').run();
- const r=await db.prepare('UPDATE ooc_budget SET general=?,adult=?,revision=revision+1 WHERE member=? AND revision=?').bind(d.general,d.adult,id,d.revision).run();
- if((r.meta?.changes??r.changes)!==1)return reply({error:'Budget changed on another device. Reload to review.'},409);
+ const r=await db.prepare('UPDATE ooc_budget SET general=?,adult=?,revision=revision+1 WHERE member=? AND revision=? AND ? >= (SELECT coalesce(sum(cost),0) FROM ooc_tests WHERE member=? AND bucket=\'general\') AND ? >= (SELECT coalesce(sum(cost),0) FROM ooc_tests WHERE member=? AND bucket=\'adult\')').bind(d.general,d.adult,id,d.revision,d.general,id,d.adult,id).run();
+ if((r.meta?.changes??r.changes)!==1)return reply({error:'Reload the budget. Totals cannot fall below saved receipts.'},409);
  }
  return reply(await ledger()||{general:0,adult:0,revision:0});
  }
@@ -27,6 +27,28 @@ export async function archive(req,env,who,proof,base,{hash,seal,unseal}){
  await q('INSERT INTO ooc_profile(member,payload) VALUES(?,?)',await seal(env,scope+'profile',{url:d.profile,label:d.label})).run();return reply({ok:true});
  }
  if(!profile||profile.url!==d.profile)return reply({error:'Check your OOC profile binding.'},409);
+ if(d.op==='tests'||d.op==='capture'){
+ if(d.member!=='@'+who.login||!/^CMP\d{6,30}\/BRN\d{6,30}$/.test(d.timeline)||typeof d.url!=='string')return reply({error:'Check the active account and timeline.'},409);
+ const run=await hash(scope+profile.url+d.url);
+ if(!await q('SELECT run FROM ooc_runs WHERE member=? AND run=?',run).first())return reply({error:'Open the matching archived episode or chat.'},409);
+ const target=await hash(scope+run+':'+d.timeline);
+ const ledger=async()=>await q('SELECT general,adult,revision FROM ooc_budget WHERE member=?').first()||{general:0,adult:0,revision:0};
+ if(d.op==='capture'){
+ const {before,after,bucket,text,outcome,revision}=d;
+ if(!['general','adult'].includes(bucket)||!['answered','redirected','refused','unclear'].includes(outcome)||typeof text!=='string'||!text.trim()||text.length>20000||![before,after,revision].every(x=>Number.isSafeInteger(x)&&x>=0)||before<after)return reply({error:'Check the reply, outcome, audience and balances.'},400);
+ const cost=before-after,b=await ledger();
+ if(revision!==b.revision||cost+b[bucket]>5000)return reply({error:'Review the latest budget. This receipt is stale or exceeds the ceiling.'},409);
+ const receipt=await hash(JSON.stringify([scope,run,before,after,text.trim()]));
+ const sealed=await seal(env,scope+target+receipt,{text:text.trim(),outcome,before,after,at:Date.now()});
+ await q('INSERT OR IGNORE INTO ooc_budget(member) VALUES(?)').run();
+ const result=await db.prepare('INSERT INTO ooc_tests(member,target,receipt,bucket,cost,payload) SELECT member,?,?,?,?,? FROM ooc_budget WHERE member=? AND revision=? AND NOT EXISTS(SELECT 1 FROM ooc_tests WHERE member=? AND (receipt=? OR (target=? AND bucket<>?)))').bind(target,receipt,bucket,cost,sealed,id,revision,id,receipt,target,bucket).run();
+ if((result.meta?.changes??result.changes)!==1)return reply({error:'Duplicate receipt, different rating or stale budget. Refresh the log.'},409);
+ return reply({ok:true});
+ }
+ const counts=(await q('SELECT bucket,count(*) AS n,sum(cost) AS spent FROM ooc_tests WHERE member=? AND target=? GROUP BY bucket',target).first());
+ const rows=(await q('SELECT receipt,payload FROM ooc_tests WHERE member=? AND target=? ORDER BY rowid DESC LIMIT 25',target).all()).results;
+ return reply({counts,budget:await ledger(),rows:await Promise.all(rows.map(r=>unseal(env,scope+target+r.receipt,r.payload)))});
+ }
  if(d.op==='read'&&typeof d.run==='string'){
  const rows=(await q('SELECT part,payload FROM ooc_chunks WHERE member=? AND run=? ORDER BY part',d.run).all()).results;
  if(!rows.length)return reply({error:'No such run.'},404);

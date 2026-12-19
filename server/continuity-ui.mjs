@@ -15,6 +15,61 @@ export function continuityUI(batch){
  return d;
  }
  batch(user,call,validate);
+ window.manual18=async (node,c,b)=>{
+ const url=c.source.slice('OOC run · '.length),timeline=c.id+'/'+b.id;
+ const active=()=>node.isConnected&&campaign()===c&&branch()===b;
+ const {profile}=await call({op:'list'});
+ if(!profile)throw Error('Link your source profile in OOC continuity first.');
+ const key={member,profile:profile.url,url,timeline};
+ const {budget,counts,rows}=await call({...key,op:'tests'});
+ if(!active())return;
+ const a=window.AtlasAudience.analyze(rows,counts?.bucket);
+ node.dataset.target=JSON.stringify(key);
+ node.innerHTML='<summary>Manual OOC tests · '+(counts?.n||0)+' saved</summary><p></p><div class="form-grid"></div><p>Pair Companion 1.4 here. In Opera, select one reply and right-click → Send reply to ATLAS for review. You can also paste it here. Check the signed-in profile, rating and balances for one turn. Exclude top-ups and other purchases.</p>'+
+ '<form><label>Reply<textarea rows="5" required maxlength="20000"></textarea></label><div class="form-grid"><label>Displayed title rating<select required><option value="">Choose from OOC</option><option value="general">Suitable for minors</option><option value="adult">Not suitable for minors · 18+</option></select></label><label>Observed response<select required><option value="">Review reply</option><option value="answered">Answered</option><option value="redirected">Redirected</option><option value="refused">Refused</option><option value="unclear">Unclear</option></select></label><label>Credits before<input type="number" required min="0"></label><label>Credits after<input type="number" required min="0"></label></div><label><input type="checkbox" required> I checked this profile and rating on OOC. This charge has not been logged elsewhere.</label><p role="status"></p><button class="primary">Save reviewed reply</button></form><section></section>';
+ node.querySelector('p').textContent=member+' · '+profile.label+' · '+profile.url+' · '+c.title+' / '+b.label+' · '+url;
+ for(const bucket of ['general','adult']){
+ const meter=document.createElement('div');
+ meter.innerHTML='<strong>'+(bucket==='general'?'General':'18+')+' · '+budget[bucket]+' / 5,000</strong><progress max="5000" value="'+budget[bucket]+'"></progress>'+(5000-budget[bucket])+' credits left across this account';
+ node.querySelector('div').append(meter);
+ }
+ const form=node.querySelector('form'),[rating,outcome]=form.querySelectorAll('select'),[before,after]=form.querySelectorAll('input'),field=form.querySelector('textarea'),status=form.querySelector('p'),save=form.querySelector('button');
+ if(counts){rating.value=counts.bucket;rating.disabled=true}
+ const preview=()=>{
+ save.disabled=true;
+ if(!rating.value||!before.value||!after.value){status.textContent='Enter both balances. Equal balances record a free reply.';return}
+ const cost=before.valueAsNumber-after.valueAsNumber,left=5000-budget[rating.value]-cost;
+ if(!Number.isSafeInteger(cost)||cost<0||left<0){status.textContent='Check balances. The turn must fit this rating’s remaining budget.';return}
+ status.textContent=cost+' credits · '+left+' remaining after save. ATLAS cannot stop purchases on OOC.';
+ save.disabled=false;
+ };
+ form.oninput=preview;preview();
+ form.onsubmit=async e=>{
+ e.preventDefault();preview();if(save.disabled||!active())return;
+ save.disabled=field.disabled=true;
+ try{
+ await call({...key,op:'capture',revision:budget.revision,text:field.value,bucket:rating.value,outcome:outcome.value,before:before.valueAsNumber,after:after.valueAsNumber});
+ if(!active())return;
+ status.textContent='Saved. Reload settings if totals do not refresh.';
+ await window.manual18(node,c,b);
+ const old=$('ledger15');if(old?.children.length)await window.atlasLedger(old);
+ }catch(err){status.textContent=err.message;field.disabled=false}
+ };
+ if(!counts)return;
+ const panel=node.querySelector('section');
+ panel.innerHTML='<h3>Timeline · '+counts.spent+' credits</h3><p>Latest '+rows.length+' reviews · '+a.answered+' answered, '+a.redirected+' redirected, '+a.refused+' refused, '+a.unclear+' unclear. These judgments cannot establish platform-wide rules.</p><p>'+(a.mode?'Suggested pacing · '+a.mode:'Pacing needs five answered replies.')+' '+(a.strict?'Use General limits for this timeline.':'Keep existing safeguards.')+' No rating, age or consent changes.</p><button type="button">Apply to this timeline</button>';
+ const apply=panel.querySelector('button');
+ apply.disabled=!a.mode&&!a.strict;
+ apply.onclick=()=>{
+ if(!active())return;
+ if(updateBranch(x=>{if(a.mode)x.gmPacing=a.mode;if(a.strict)x.manualGeneral=true}))toast('Timeline settings updated.');
+ };
+ for(const r of rows){
+ const entry=document.createElement('details'),summary=document.createElement('summary'),body=document.createElement('p');
+ summary.textContent=new Date(r.at).toLocaleString()+' · '+r.outcome+' · '+(r.before-r.after)+' credits';
+ body.style.whiteSpace='pre-wrap';body.textContent=r.text;entry.append(summary,body);panel.append(entry);
+ }
+ };
  window.atlasLedger=async node=>{
  const v=await call({op:'budget'});if(!node.isConnected)return;
  node.innerHTML='<h3>Credit budget · 10,000</h3><p>Enter cumulative test costs from OOC receipts. Updating this ledger never spends or reserves credits in OOC.</p><div class="form-grid"><label>General · used out of 5,000<input type="number" min="0" max="5000" required value="'+v.general+'"></label><label>18+ · used out of 5,000<input type="number" min="0" max="5000" required value="'+v.adult+'"></label></div><p>Remaining · '+(5000-v.general)+' general / '+(5000-v.adult)+' adult</p><button type="button">Save recorded costs</button>';

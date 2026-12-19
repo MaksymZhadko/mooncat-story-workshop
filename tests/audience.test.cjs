@@ -53,3 +53,13 @@ test('Ignore local messages and unrelated runs, require five replies and honor t
  b.gmPacing='scene';assert.equal(policy.pacing(c,b).mode,'scene');
  b.gmPacing='invalid';assert.equal(policy.pacing(c,b).setting,'auto');
 });
+test('Reviewed examples inform pacing without unlocking adult permissions',()=>{
+ const rows=Array.from({length:5},()=>({outcome:'answered',text:'hello'}));
+ assert.equal(policy.analyze(rows,'adult').mode,'dialogue');
+ assert.equal(policy.analyze(rows,'general').strict,true);
+ rows.push({outcome:'refused'},{outcome:'redirected'});
+ assert.equal(policy.analyze(rows,'adult').strict,true);
+ const c=make('18+',25);
+ assert.equal(policy.flags(policy.effective(c,{manualGeneral:true})).romance,false);
+ assert.equal(policy.flags(c).romance,true);
+});
