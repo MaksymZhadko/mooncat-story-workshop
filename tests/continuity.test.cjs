@@ -64,3 +64,23 @@ test('only owner can provision an encrypted Google client once',async()=>{
  const begin=await worker.fetch(new Request(base+'/google/login'),env);
  assert.equal(new URL(begin.headers.get('Location')).searchParams.get('client_id'),client);
 });
+test('audience costs are capped, isolated and revision checked',async()=>{
+ const {archive}=await import('../server/continuity.mjs'),{db,env}=require('./worker-fixture.cjs')();
+ db.exec(fs.readFileSync('server/continuity.sql','utf8'));
+ db.exec("INSERT INTO members VALUES(1,'one','approved',1),(2,'two','approved',1)");
+ const post=(id,body)=>archive(new Request('https://fixture.test/api/ooc',{method:'POST',headers:{Origin:'https://fixture.test','Content-Type':'application/json','X-Atlas-Proof':'ok'},body:JSON.stringify(body)}),env,{id,status:'approved'},'ok','https://fixture.test',{});
+ const record={op:'record',general:4999,adult:5000,revision:0};
+ assert.equal((await post(1,{...record,adult:5001})).status,400);
+ assert.equal((await post(1,record)).status,200);
+ assert.equal((await post(1,record)).status,409);
+ assert.deepEqual(await (await post(2,{op:'budget'})).json(),{general:0,adult:0,revision:0});
+ assert.deepEqual(await (await post(1,{op:'budget'})).json(),{general:4999,adult:5000,revision:1});
+});
+test('a saved audience is fixed and general titles cannot enable mature themes',async()=>{
+ const {saveRequest}=await import('../server/saves.mjs'),{env}=require('./worker-fixture.cjs')(),C=require('../site/atlas/core.js');
+ const c=C.createCampaign({title:'Lock',age:null}),b=C.createBranch('Main');c.branches=[b];c.activeBranch=b.id;
+ const put=base=>saveRequest(new Request('https://fixture.test/api/saves/write',{method:'POST',headers:{Origin:'https://fixture.test','Content-Type':'application/json','X-Atlas-Proof':'ok'},body:JSON.stringify({base,campaign:c})}),env,{id:1,status:'approved'},'ok','https://fixture.test','write');
+ c.audience='general';assert.equal((await put(0)).status,200);
+ c.boundaries.mature=true;assert.equal((await put(1)).status,400);
+ c.audience='18+';assert.equal((await put(1)).status,409);
+});

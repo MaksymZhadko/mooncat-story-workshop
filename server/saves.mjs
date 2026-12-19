@@ -43,6 +43,11 @@ async function store(env,owner,c,base){
  // A lost acknowledgement can safely be retried. An old base never replaces another version.
  if(prior?.checksum===checksum)return {revision:prior.revision,updated:prior.updated};
  if((prior?.revision||0)!==base)return {status:409,error:'conflict'};
+ if(c.audience!==undefined&&(!['18+','general'].includes(c.audience)||c.audience==='general'&&Object.values(c.boundaries).some(Boolean)))return {status:400,error:'audience'};
+ if(prior){
+ const previous=(await unpack(env,owner,id)).campaign;
+ if(previous.audience&&previous.audience!==c.audience)return {status:409,error:'audience-locked'};
+ }
  const stamp=base64(crypto.getRandomValues(new Uint8Array(12)));
  const cipher=await crypto.subtle.encrypt(params(owner,id,revision,stamp),await keyFor(env,owner),await compress(data));
  const payload=base64(cipher),parts=Math.ceil(payload.length/CHUNK);

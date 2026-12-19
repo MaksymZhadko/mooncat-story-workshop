@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "ATLAS Story Companion",
-  "description": "Capture an open OOC run to a private JSON file or transfer selected excerpts to ATLAS.",
-  "version": "1.2.0",
+  "description": "Open the encrypted ATLAS batch queue or transfer selected story excerpts between your tabs.",
+  "version": "1.3.0",
   "minimum_chrome_version": "120",
   "permissions": ["activeTab", "scripting", "storage", "alarms"],
   "incognito": "not_allowed",

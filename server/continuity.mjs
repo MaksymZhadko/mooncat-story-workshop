@@ -7,6 +7,16 @@ export async function archive(req,env,who,proof,base,{hash,seal,unseal}){
  let size=0;const parts=[];
  for await(const p of req.body){size+=p.length;if(size>8000000)return reply({error:'Archive limit is 8 MB per run.'},413);parts.push(p)}
  const d=JSON.parse(await new Blob(parts).text());
+ if(d.op==='budget'||d.op==='record'){
+ const ledger=()=>q('SELECT general,adult,revision FROM ooc_budget WHERE member=?').first();
+ if(d.op==='record'){
+ if(![d.general,d.adult].every(n=>Number.isInteger(n)&&n>=0&&n<=5000)||!Number.isSafeInteger(d.revision))return reply({error:'Enter whole credits from 0 to 5,000 per audience.'},400);
+ await q('INSERT OR IGNORE INTO ooc_budget(member) VALUES(?)').run();
+ const r=await db.prepare('UPDATE ooc_budget SET general=?,adult=?,revision=revision+1 WHERE member=? AND revision=?').bind(d.general,d.adult,id,d.revision).run();
+ if((r.meta?.changes??r.changes)!==1)return reply({error:'Budget changed on another device. Reload to review.'},409);
+ }
+ return reply(await ledger()||{general:0,adult:0,revision:0});
+ }
  const row=await q('SELECT payload FROM ooc_profile WHERE member=?').first();
  const profile=row?await unseal(env,scope+'profile',row.payload):null;
  if(d.op==='list'){

@@ -138,7 +138,7 @@ const button=(k,label,id='',style='')=>'<button type="button" data-desk="'+k+'" 
 const guard=()=>JSON.stringify([campaign()?.id,branch()?.id,branch()?.revision,branch()?.author?.revision]);
 const find=id=>cardsOf(branch()).find(c=>c.id===id);
 const preview=c=>c.kind==='cue'?c.fields.scene:Object.values(c.fields).filter(v=>v.trim()).join(' · ');
-const profile=c=>'<div class="ad-card"><div class="ad-meta"><span>'+KINDS[c.kind]+' · v'+c.rev+'</span>'+chip(c.visibility)+'</div><h3>'+esc(c.title)+'</h3><p>'+esc(preview(c).slice(0,220))+'</p><div class="ad-meta">'+button('edit','Review & edit',c.id,'small')+(c.visibility!=='private'?button('hide','Make private',c.id,'small quiet'):button('delete','Remove',c.id,'small quiet'))+'</div></div>';
+const profile=c=>'<div class="writer-item"><div class="ad-meta"><span>'+KINDS[c.kind]+' · v'+c.rev+'</span>'+chip(c.visibility)+'</div><h3>'+esc(c.title)+'</h3><p>'+esc(preview(c).slice(0,220))+'</p><div class="ad-meta">'+button('edit','Review & edit',c.id,'small')+(c.visibility!=='private'?button('hide','Make private',c.id,'small quiet'):button('delete','Remove',c.id,'small quiet'))+'</div></div>';
 function authorView(){
  const b=branch(),c=campaign(),a=b?.author||empty();
  const bridge=root.AtlasBridge?.panel?.()||'';
@@ -147,7 +147,7 @@ function authorView(){
  const counts=v=>a.cards.filter(x=>x.visibility===v).length,approved=counts('gm')+counts('public');
  const editing=a.cards.find(x=>x.kind==='story'&&x.visibility!=='private')||a.cards.find(x=>x.kind==='story');
  return `<section class="ad">
- <header class="ad-header"><div><div class="ad-over">Author &nbsp; / &nbsp; ${esc(b.label)} &nbsp; · &nbsp; Revision ${a.revision}</div>
+ <header class="writer-banner"><div><div class="ad-over">Author &nbsp; / &nbsp; ${esc(b.label)} &nbsp; · &nbsp; Revision ${a.revision}</div>
  <h1>${esc(c.title)}</h1><p>Collect scenes and lore here. Each new card starts private.</p>
  <div class="toolbar">${button(editing?'edit':'add',editing?'Edit story brief':'Write a story brief',editing?.id||'story','primary')}${button('add','+ Scene cue','cue')}${button('add','+ Card','world')}</div></div>
  <div class="ad-numbers"><div><b>${counts('private')}</b>Private</div><div><b>${approved}</b>In play</div><div><b>${counts('public')}</b>For OOC</div></div></header>

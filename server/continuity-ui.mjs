@@ -1,5 +1,5 @@
 // Shipped inside the member page only. Host globals belong to the ATLAS studio.
-export function continuityUI(){
+export function continuityUI(batch){
  const user=JSON.parse($('atlas-account').textContent),member='@'+user.login;
  const call=async body=>{
  const r=await fetch('/api/ooc',{method:'POST',headers:{'Content-Type':'application/json','X-Atlas-Proof':user.proof},body:JSON.stringify(body)});
@@ -14,6 +14,15 @@ export function continuityUI(){
  }
  return d;
  }
+ batch(user,call,validate);
+ window.atlasLedger=async node=>{
+ const v=await call({op:'budget'});if(!node.isConnected)return;
+ node.innerHTML='<h3>Credit budget · 10,000</h3><p>Enter cumulative test costs from OOC receipts. Updating this ledger never spends or reserves credits in OOC.</p><div class="form-grid"><label>General · used out of 5,000<input type="number" min="0" max="5000" required value="'+v.general+'"></label><label>18+ · used out of 5,000<input type="number" min="0" max="5000" required value="'+v.adult+'"></label></div><p>Remaining · '+(5000-v.general)+' general / '+(5000-v.adult)+' adult</p><button type="button">Save recorded costs</button>';
+ node.querySelector('button').onclick=guard(async()=>{
+ const [a,b]=node.querySelectorAll('input');if(!a.reportValidity()||!b.reportValidity())return;
+ await call({op:'record',general:a.valueAsNumber,adult:b.valueAsNumber,revision:v.revision});await window.atlasLedger(node);toast('Account ledger saved.');
+ });
+ };
  function activate(d){
  const old=state.campaigns.find(x=>x.source==='OOC run · '+d.url);
  if(old){if(write(()=>{state.selected=old.id}))go('play');return}
@@ -33,7 +42,8 @@ export function continuityUI(){
  root.innerHTML='<h2>Link your source profile</h2><p>This is a manual import label. It cannot sign you in. Verify the profile first. Only one source is allowed for this member.</p><a href="https://ooc.ai/profile" target="_blank" rel="noreferrer">Find my public profile ↗</a><label>Display name<input id="oc-name" maxlength="64"></label><label>OOC public profile URL<input id="oc-url" type="url"></label><button class="primary" id="oc-bind">Bind profile to '+esc(member)+'</button>';
  $('oc-bind').onclick=guard(async()=>{await call({op:'bind',label:$('oc-name').value.trim(),profile:$('oc-url').value.trim()});render()});return;
  }
- root.innerHTML='<div class="split"><a target="_blank" rel="noreferrer" href="'+esc(profile.url)+'">'+esc(profile.label)+' ↗</a><small>Manual profile · '+list.length+' archived</small></div><p>Open a run in OOC and use Capture run in the companion. Load the JSON below. Verify the first and last messages and memory coverage before saving.</p><a href="https://github.com/MaksymZhadko/mooncat-story-workshop/raw/main/ATLAS-Companion.zip">Get companion 1.2</a><label>Run file<input type="file" id="oc-file" accept=".json"></label><label>Private run JSON<textarea id="oc-json" rows="4"></textarea></label><button id="oc-preview">Review run</button><div id="oc-result"></div><h2>Saved runs</h2><div id="oc-list"></div>';
+ root.innerHTML='<div class="split"><a target="_blank" rel="noreferrer" href="'+esc(profile.url)+'">'+esc(profile.label)+' ↗</a><small>Manual profile · '+list.length+' archived</small></div><p>Signed in as '+esc(member)+'. This source is a manual profile label. Only authorized exports and existing ATLAS archives sync.</p><details><summary>Review one run</summary><label>Run file<input type="file" id="oc-file" accept=".json"></label><label>Private run JSON<textarea id="oc-json" rows="4"></textarea></label><button id="oc-preview">Review run</button><div id="oc-result"></div></details><h2>Saved runs</h2><div id="oc-list"></div>';
+ window.atlasBatch(root,profile,list);
  const runs=new Set(list.map(x=>x.url)),sources=new Map();
  for(const campaign of state.campaigns)for(const br of campaign.branches){
  const shelf=br.publication?.shelf;
@@ -42,7 +52,7 @@ export function continuityUI(){
  }
  if(sources.size){
  const box=document.createElement('details');
- box.innerHTML='<summary>'+sources.size+' story links awaiting capture</summary><p>These come from shelves labeled '+esc(profile.label)+'. Verify the signed-in source in OOC before capturing. Each link opens a separate run.</p><label>Find an episode<input type="search" placeholder="Title or run ID"></label><div style="max-height:300px;overflow:auto"></div>';
+ box.innerHTML='<summary>'+sources.size+' story links awaiting export</summary><p>These come from shelves labeled '+esc(profile.label)+'. Use an authorized export to fill the archive. Each link opens a separate run.</p><label>Find an episode<input type="search" placeholder="Title or run ID"></label><div style="max-height:300px;overflow:auto"></div>';
  const input=box.querySelector('input');
  const show=()=>{const q=input.value.trim().toLowerCase();
  box.lastElementChild.innerHTML=[...sources].filter(([url,title])=>(url+title).toLowerCase().includes(q)).map(([url,title])=>'<p><a target="_blank" rel="noreferrer" href="'+esc(url)+'">'+esc(title)+' ↗</a> · '+esc(url.slice(-10))+'</p>').join('')||'<p>No matching episode.</p>'};

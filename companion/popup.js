@@ -46,6 +46,9 @@ el('put').onclick=protect(async()=>{
  await clear();el('note').textContent='Inserted. Review before saving.';
 });
 protect(async()=>{
+ const [target]=await chrome.tabs.query({active:true,currentWindow:true});
+ if(target?.url==='https://atlas-crossroads.diperegames.workers.dev/play#ooc'){
+ el('note').textContent='Verify your member and OOC profile in ATLAS.';for(const k of ['start','preview','put','clear'])el(k).hidden=true;return}
  current=await run('inspect');
  el('pullbox').hidden=!current.library;el('start').hidden=!!current.library;
  if(current.library)el('note').textContent='Only use your own profile and check the preview.';

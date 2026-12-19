@@ -124,7 +124,7 @@ function accountBox(d){
  return '<div class="op-library"><p>'+ (s?'Imported for <b>'+esc(s.label)+'</b> · '+s.titles.length+' links<br>'+esc(new Date(d.pulled).toLocaleString())+' · '+ext(s.profile,'Open profile'):'Open OOC in another tab. Sign in there and use the companion to pull visible links.')+'</p>'+
  '<small>Manual snapshot · identity unverified. Saved with this ATLAS timeline. Profile opens the person currently signed in on OOC.</small>'+
  '<details><summary>Import or refresh links</summary><p>Use Pull visible links on OOC, then Insert here in the companion. Check both accounts before saving.</p>'+
- ext('https://github.com/MaksymZhadko/mooncat-story-workshop/raw/main/ATLAS-Companion.zip','Get companion 1.1')+
+ ext('https://github.com/MaksymZhadko/mooncat-story-workshop/raw/main/ATLAS-Companion.zip','Get companion 1.3')+
  '<label>Private import<textarea autocomplete="off" rows="4" id="op-library" maxlength="60000" placeholder="Paste a companion snapshot or an OOC profile URL"></textarea></label>'+action('pull','Review import')+'</details>'+
  (s?'<details><summary>Browse '+s.titles.length+' links</summary>'+s.titles.map((r,i)=>'<p>'+ext(r.url,r.title)+'<br><small>'+esc(r.url.split('/').slice(3).join('/'))+'</small> '+(target(r.url)?action('pick:'+i,'Use story','small'):'')+'</p>').join('')+'</details>'+action('unlink','Disconnect profile','small'):'')+'</div>';
 }

@@ -1,16 +1,28 @@
-# ATLAS 3.14 · OOC continuity
+# ATLAS 3.15 · Moon Studio
 
-[Open the member archive](https://atlas-crossroads.diperegames.workers.dev/play#ooc). Sign in with GitHub. Bind your public OOC profile URL and display name once. This is a manual source label. OOC does not authenticate an ATLAS session.
+[Member archive](https://atlas-crossroads.diperegames.workers.dev/play#ooc) · [Reader shelf](https://atlas-crossroads.diperegames.workers.dev/play#shelf) · [Account](https://atlas-crossroads.diperegames.workers.dev/)
 
-1. Unpack ATLAS-Companion.zip and load its folder through the Chromium extensions page in developer mode. Update an existing installation by replacing its files and reloading it.
-2. Open the chosen OOC episode or character chat at its newest message. Open its settings sidebar and Memories. In the extension choose **Capture run**. Check the profile URL, display name and ATLAS username. Keep the popup open while earlier messages load.
-3. Keep the downloaded JSON private. In **OOC continuity** choose the file, review the source, first and last turns, counts and progress. Add any missing user notes, inventory or stats you can verify. Archive once. Remove the local copy when you no longer need it.
-4. **Continue with GM** opens a separate campaign. Review proposed memories and the GM packet. Enter known numeric values before using Local GM. Historical events do not award XP again.
+## Member accounts
 
-The companion reads rendered English text, including available memories. OOC may change its layout or limit scrollback. Compare the opening, ending and memory counts with the source. Media, inaccessible history, private model state and separate user notes are excluded. Story choices that have not been sent are excluded. This is a one-time snapshot per URL. No background login, publishing or overwrite. There are 100 active slots per account. The encrypted archive is separate. Maximum 8 MB per run, 10,000 messages and 10,000 memories, 20,000 characters per record. Large runs may be archive-only. Downloaded JSON and copied GM packets are plaintext.
+Sign in with GitHub first, then link Google from Account. The same approved member ID loads the same private campaigns and archives through either provider. No email matching. Google is configured for testing. Disconnecting Google ends all sessions for that member. The OOC profile is a source label, never an authentication method. Check your active OOC profile before opening any original link.
+
+## Import an authorized export
+
+1. In OOC continuity, verify the source profile and member. Use **Example format** for the exact JSON structure. A single run, an array of runs, or an object with member, profile and runs is accepted. Each run needs title, exact episode or character chat URL, chronological messages, memories and a progress string. Use player, gm or ooc roles. Memory kinds are Long-term, Recent, Relationships and Goals. Leave unavailable fields empty. Other provider formats may require conversion.
+2. Select multiple files or a combined export. Review the counts, then choose **Queue verified runs**. Source and member values must match. The importer keeps separate URLs independent, skips repeats, and never refreshes saved snapshots in place. Review any rejected files separately. Up to 256 MB per selected batch, under 7.9 MB per queued run, 10,000 messages, 10,000 memories and 20,000 characters per record.
+3. Keep the same browser profile until the queue is empty. Staged records are encrypted in IndexedDB. Opening the member studio after login or reconnecting resumes pending uploads. Other devices see successfully uploaded records. Do not clear browser storage while uploads are pending.
+4. Choose **Continue with GM** to open the saved campaign or create one from the archive. Review the original scene and proposed memories. Enter verified numeric values before using Local GM. The archive is separate from the 100 active campaign slots. No retroactive XP or duplicate turns.
+
+The optional companion 1.3 opens the batch tool in ATLAS. Unpack ATLAS-Companion.zip and load its folder using Chromium’s extensions page. Reload the extension after updating its files. The browser studio works without installing the extension. This release replaces automatic page scrolling with import of permitted exports. Never upload private exports to a source repository. OOC links alone do not supply history. The importer does not make background requests to OOC, use login cookies or buy credits.
+
+## Reader and audience
+
+Shelf contains original demos and a private preview of the selected timeline’s Play + Publish cards. It never includes private scenes, drafts, player transcripts, unapproved cards or GM-only material. The audience lock applies to one ATLAS campaign across branches. Setting a title to general disables mature theme options. An 18+ label does not enable intimacy. Current ages of 21 or older, adult presentation and ongoing free consent remain required for non-graphic intimacy. No automatic classification or publication. Set and check the permanent rating in OOC independently.
+
+Open Audience tests in OOC continuity, Settings or Test Lab. The local 10,000-case exercise checks viewer age, participant ages, consent and eligibility. Keyword counts cover only imported player messages. Counts overlap and do not infer age or consent. The account ledger tracks self-reported test costs up to 5,000 per audience and cannot spend or reserve OOC credits.
 
 ## Operator
 
-Apply server/continuity.sql to the member DB before deploying the bundled server/worker.mjs. The member shell uses the existing studio313 release. Keep APP_WRAP_KEY and SAVE_KEY unchanged. Do not commit archives, OAuth secrets or campaign data.
+Apply server/continuity.sql to the member DB. Keep APP_WRAP_KEY and SAVE_KEY unchanged. Bundle server/worker.mjs for the browser platform with esbuild, format esm. The Worker enhances the studio313 shell at runtime. Keep all source exports and provider credentials out of git.
 
-For optional Google sign-in, register a Google OAuth web application with the exact redirect https://atlas-crossroads.diperegames.workers.dev/google/callback and use the one-time encrypted owner registration form on Account, or store GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET as Worker secrets. The Account dashboard enables linking only when both exist. Sign in via GitHub first. A verified Google subject can be linked to one approved member. Disconnect ends all member sessions. Sign-in never matches by email or display name.
+Google web callback is https://atlas-crossroads.diperegames.workers.dev/google/callback. Use the one-time encrypted owner registration form or Worker secrets GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET. Google subject binding requires a current GitHub member session.

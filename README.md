@@ -51,3 +51,9 @@ The app blocks duplicate IDs, supports structured state additions, issue statuse
 ## Rights
 
 No blanket license is granted to imported scenarios, artwork, characters or AI outputs. See the guide's rights section. Your original human-authored additions and third-party source material must be tracked separately. The package contains short editorial summaries rather than raw transcripts.
+
+### ATLAS 3.15 · Moon Studio
+
+[Play](https://atlas-crossroads.diperegames.workers.dev/play#library) · [Create](https://atlas-crossroads.diperegames.workers.dev/play#author) · [Shelf](https://atlas-crossroads.diperegames.workers.dev/play#shelf) · [Batch import and accounts](docs/OOC-continuity.md)
+
+Companion 1.3 opens the encrypted import queue for authorized exports. Earlier instructions for automated chat capture are superseded. OOC profiles are source labels only. Existing Google and GitHub bindings refer to a single approved member.
