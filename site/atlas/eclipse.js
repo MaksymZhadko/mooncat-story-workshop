@@ -41,12 +41,6 @@ body a,#main a{color:#ff93a3;text-underline-offset:3px}
 #main .lunarHero h1{font:normal clamp(34px,4.1vw,68px)/1.02 Georgia,serif;letter-spacing:-.035em;text-wrap:balance}
 .lunarIntro p{color:#e0cfd4;max-width:44ch;line-height:1.55;font-size:15px}
 .lunarIntro .toolbar{margin:20px 0 0}.lunarIntro .toolbar button{font-size:14px}
-.stack15{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(215px,100%),1fr));gap:18px;margin-top:16px}
-.stack15 .book15{padding:0;overflow:hidden;text-align:left;background:#181417;border:1px solid #413038;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;border-radius:13px;transition:transform .18s}
-.book15 svg{width:100%;display:block;aspect-ratio:1.65;background:#260d17}
-.stack15 .book15:hover{transform:translateY(-3px);border-color:#ee4963}
-.book15 span{display:block;padding:15px 16px 18px;color:white;line-height:1.14;font:normal 21px/1.15 Georgia,serif}
-.book15 small{display:block;font:600 10px/1.5 system-ui;letter-spacing:.12em;text-transform:uppercase;margin-bottom:8px}
 .lunarBar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:22px 0}
 .lunarBar h2{margin:0 auto 0 0}.lunarBar input,.lunarBar select{width:auto;max-width:100%;flex:0 1 220px;margin:0}
 #main .shelfTabs{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 18px}.shelfTabs button[aria-pressed=true]{background:#99152c;border-color:#fd4962}
@@ -72,8 +66,51 @@ body a,#main a{color:#ff93a3;text-underline-offset:3px}
 #main details>summary{cursor:pointer;color:#ffb7c5;line-height:1.4;padding:12px 0}
 @media(max-width:1080px){body .shell{grid-template-columns:190px minmax(0,1fr)}.lunarIntro{width:61%}.lunarHero>svg{right:-6%}}
 @media(max-width:820px){body .shell{display:block}body .rail{display:none}body .top{position:relative;display:flex;flex-wrap:wrap;gap:9px;padding:13px 16px}.top .mobile-nav{display:block;width:100%;font-size:16px;margin:0}.top .top-name{display:none}.top .top-status{margin-right:auto;max-width:54%;overflow-wrap:anywhere}body #modes{position:sticky;top:0;z-index:7;background:#0e0b0df7;margin:0;gap:0}body #modes button{font-size:14px;padding:12px 2px;gap:6px}#main{padding-top:14px}.lunarBar input,.lunarBar select{flex:1 1 145px}body button{min-height:42px}body input,body textarea,body select{font-size:16px}.lunarBar h2{width:100%}}
-@media(max-width:600px){.lunarHero{display:block;padding-top:168px;min-height:0}.lunarHero>svg{top:0;right:0;width:100%;height:211px}.lunarHero:before{background:linear-gradient(0deg,#160f14 0%,#160f14 calc(100% - 215px),transparent calc(100% - 146px))}.lunarIntro{padding:18px 20px 23px;width:100%}.lunarIntro p{font-size:14px;margin:10px 0}.stack15{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.book15 span{font-size:17px;padding:12px}.book15 small{letter-spacing:.07em;font-size:9px}.lunarIntro .toolbar button{flex:auto}.shelfTabs button{padding:8px 10px;font-size:13px}.oc-batch,.rating15,.audit15{padding:15px}.op-steps{overflow-x:auto}#main .grid.two{grid-template-columns:minmax(0,1fr)}}
-@media(prefers-reduced-motion:reduce){.stack15 .book15:hover{transform:none}}
+@media(max-width:600px){.lunarHero{display:block;padding-top:168px;min-height:0}.lunarHero>svg{top:0;right:0;width:100%;height:211px}.lunarHero:before{background:linear-gradient(0deg,#160f14 0%,#160f14 calc(100% - 215px),transparent calc(100% - 146px))}.lunarIntro{padding:18px 20px 23px;width:100%}.lunarIntro p{font-size:14px;margin:10px 0}.lunarIntro .toolbar button{flex:auto}.shelfTabs button{padding:8px 10px;font-size:13px}.oc-batch,.rating15,.audit15{padding:15px}.op-steps{overflow-x:auto}#main .grid.two{grid-template-columns:minmax(0,1fr)}}
+/* Reader shelf. The measured row and the board repeat use the same pitch. */
+.shelf19{container-type:inline-size}
+#main .shelf19 .lunarBar{margin:0 0 20px;align-items:center}
+#main .shelf19 h1{font:normal clamp(32px,4.5vw,54px)/1.08 Georgia,serif;margin:2px 0 5px}
+#main .shelf19 .eyebrow,#main .case19 .gilt19{color:#eac792;letter-spacing:.16em;font:600 11px/1.5 system-ui;text-transform:uppercase}
+.shelf19 .toolbar{margin:0 0 0 auto}
+.case19{--plank19:repeating-linear-gradient(178deg,#fff2a508 0 1px,transparent 2px 4px,#17050324 5px 6px,transparent 7px 9px),linear-gradient(#5c3726,#a66540 33%,#edbd83 37%,#744126 47%,#452110 79%,#935330 88%,#371509 93%,#120b0a);
+ --wall19:repeating-linear-gradient(92deg,#ffd39404 0 1px,transparent 1px 8px),repeating-linear-gradient(90deg,#170f11 0,#251814 68px,#130d0f 112px,#0a0708 114px);
+ border:1px solid #67422c;border-radius:11px;position:relative;overflow:hidden;background:var(--wall19);box-shadow:0 15px 30px #0005}
+.feature19{position:relative;display:flex;align-items:center;gap:clamp(20px,5cqi,64px);padding:26px 5% 24px;isolation:isolate;background:radial-gradient(ellipse at 25% 52%,#95312088,transparent 58%),linear-gradient(85deg,#180c0b22 22%,#160e10ae 58%),linear-gradient(#0008,transparent 25% 80%,#000a)}
+.feature19:after{content:"";position:absolute;inset:auto 0 0;height:24px;background:var(--plank19);box-shadow:0 10px 28px #000b;z-index:-1}
+#main .display19{align-self:flex-end;display:flex;align-items:flex-end;gap:1px;position:relative;padding-bottom:1px;flex:none}
+.display19 i{width:clamp(21px,3.2cqi,36px);height:clamp(164px,22cqi,245px);font:normal 13px Georgia,serif;writing-mode:vertical-rl;text-align:center;color:#e8c592;letter-spacing:.12em;display:grid;place-items:center;border-radius:4px 4px 0 0;box-shadow:inset 0 0 0 1px #f1d99a38,2px 2px 10px #000a;background:linear-gradient(90deg,#080306c9,#ffc69d1f 22%,transparent 56%,#0009),linear-gradient(transparent 9%,#bb8b54 9% 10%,transparent 10% 12%,#996d3c 12% 13%,transparent 13% 88%,#e9b06a 88% 89%,transparent 89% 91%,#996d3c 91% 92%,transparent 92%),#661c2b}
+.display19 i:nth-child(2){height:clamp(150px,19cqi,208px);background-color:#261c26}
+.display19 i:nth-child(3){height:clamp(175px,24cqi,257px);background-color:#4c1616;transform:rotate(7deg);transform-origin:bottom right}
+#main .binding19{position:relative;display:flex;flex-direction:column;justify-content:flex-end;text-align:center;isolation:isolate;border:1px solid #97663e;border-left:0;border-radius:6px 4px 5px 6px;box-shadow:1px 2px #50241e,2px 3px #dfc6a1,4px 4px #896950,5px 5px #e6d6ba,7px 6px #3d1517,12px 7px 16px #000b,-6px 1px 11px #0007;transition:transform .22s ease;overflow:hidden;background:#25151a;color:#fff5de;line-height:1.15;text-decoration:none;padding:0}
+#main .binding19:before,#main .binding19:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1}
+#main .binding19:before{background:linear-gradient(90deg,#190606e8,#ffcf9538 3%,#1b090760 5%,#0009 6.5%,#ffebb834 7.3%,transparent 11% 95%,#08060a66)}
+#main .binding19:after{inset:5% 6% 5% 11%;border:1px solid #eac58b88;outline:1px solid #eac58b44;outline-offset:3px}
+#main .binding19:hover,#main .binding19:focus-visible{transform:translateY(-6px) rotate(-1deg);border-color:#f0c28a}
+#main .display19 .binding19{width:clamp(140px,21cqi,214px);aspect-ratio:.72;margin:0 6px 6px clamp(28px,4cqi,55px);background:linear-gradient(0deg,#14080dec 5%,transparent 47%),url("https://astraing-moon-archive.catela.chatgpt.site/art/cover.webp") center 28% / cover,radial-gradient(circle at 50% 35%,#ffebc9 0 17%,#72243a 17.5%,#301324 48%,#11080b)}
+.display19 strong{font:italic clamp(21px,3cqi,32px)/.98 Georgia,serif;color:#fff1cd;text-shadow:0 1px 7px black;padding:0 11% 15% 16%}
+#main .feature19 h2{font:normal clamp(29px,5cqi,56px)/1.06 Georgia,serif;color:#fff2e4;letter-spacing:-.035em;margin:9px 0}
+.feature19 p{color:#e3d2cf;max-width:44ch;font:normal 17px/1.5 Georgia,serif;margin:11px 0 20px}
+.links19{display:flex;flex-wrap:wrap;align-items:center;gap:12px 19px;font-weight:600;font-size:14px}
+#main .links19 a{color:#f8d6ad;text-underline-offset:5px}
+#main .links19 .primary{display:inline-block;background:#b71838;border:1px solid #e54a5d;color:white;text-decoration:none;border-radius:7px;padding:10px 15px}
+#main .links19 a:hover{color:white;text-decoration:underline}
+#main .stack15{--row19:clamp(265px,64cqi,332px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:var(--row19);gap:0 7%;margin:0;padding:0 6%;background:linear-gradient(transparent 0,transparent calc(100% - 20px),#62331d calc(100% - 20px),#a76a45 calc(100% - 14px),#edbd83 calc(100% - 13px),#693b24 calc(100% - 10px),#412114 calc(100% - 4px),#804929 calc(100% - 3px),#160909 100%),linear-gradient(#040205cf,transparent 24% 85%,#050204c9);background-size:100% var(--row19);box-shadow:inset 16px 0 22px -18px #000,inset -16px 0 22px -18px #000}
+#main .stack15 .book15{align-self:end;justify-self:center;max-width:100%;width:calc((var(--row19) - 57px) * .69);height:calc(var(--row19) - 57px);margin:0 0 24px;justify-content:flex-start;background:radial-gradient(ellipse at top,#641933,#200e16 84%)}
+#main .book15:nth-child(3n+2){height:calc(var(--row19) - 68px);background:linear-gradient(135deg,#472637,#15121d)}
+#main .book15:nth-child(3n+3){background:linear-gradient(135deg,#4d1b16,#210f16)}
+#main .book15 svg{flex:none;width:80%;height:39%;margin:13% 7% 0 13%;border:1px solid #dfb471;border-radius:66px 66px 4px 4px}
+#main .book15 span{overflow-wrap:anywhere;display:flex;flex-direction:column;justify-content:center;flex:1;padding:0 9% 10% 14%;font:normal clamp(15px,2.6cqi,21px)/1.1 Georgia,serif;text-wrap:balance}
+#main .book15 small{font:600 clamp(9px,1.08cqi,10px)/1.3 system-ui;letter-spacing:.06em;text-transform:uppercase;color:#e6c189;margin:0 0 7px}
+.case19 .empty19{padding:18px;color:#f2d7c4;margin:0}
+@container(min-width:530px){#main .stack15{--row19:clamp(285px,44cqi,355px);grid-template-columns:repeat(3,minmax(0,1fr));gap:0 5%;padding:0 4%}}
+@container(min-width:790px){#main .stack15{--row19:clamp(290px,35cqi,360px);grid-template-columns:repeat(4,minmax(0,1fr));gap:0 4%}}
+@container(min-width:1020px){#main .stack15{--row19:clamp(305px,28cqi,370px);grid-template-columns:repeat(5,minmax(0,1fr));gap:0 3%}}
+@container(min-width:1290px){#main .stack15{--row19:345px;grid-template-columns:repeat(6,minmax(0,1fr))}}
+@container(max-width:600px){.shelf19 .toolbar{margin:0}.shelf19 .lunarBar input,.shelf19 .lunarBar select{flex:1 1 160px}#main .display19 i{display:none}#main .display19 .binding19{width:clamp(100px,29cqi,150px);margin-left:0}#main .display19{align-self:center}.feature19{padding:23px 5% 44px}.feature19 p{font-size:15px;margin:9px 0 14px}.display19 strong{font-size:clamp(17px,4cqi,23px)}.links19{gap:12px;font-size:13px}}
+@container(max-width:405px){.feature19{display:grid;grid-template-columns:34% 1fr;gap:8px 13px}.feature19 article{display:contents}.feature19 .display19{grid-row:span 3}.feature19 .links19{grid-column:1/-1;margin-top:8px}.feature19 p{margin:0}#main .feature19 h2{font-size:26px;margin:0}#main .case19 .gilt19{font-size:10px}#main .book15 svg{height:33%}#main .book15 span{font-size:15px}}
+@media(prefers-reduced-motion:reduce){#main .binding19:hover,#main .binding19:focus-visible{transform:none}}
+
 `;
 document.head.append(css);
 const mark=k=>'<svg aria-hidden="true" width="36" height="36" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">'+[
@@ -111,13 +148,18 @@ function shelf(){
  const body=['<p>'+esc(s.opening.narration)+'</p>','<h2>'+esc(s.world.region)+'</h2><p>'+esc(s.world.primer)+'</p><small>'+esc(s.world.location)+'</small>',[s.hero,...s.companions].map(x=>'<h2>'+esc(x.name)+'</h2><p>'+esc(x.role||x.archetype)+' · '+esc(x.goal||x.weapon)+'</p>').join(''),s.factions.map(x=>'<h2>'+esc(x)+'</h2>').join('')+'<p>'+esc(s.rules.tableRule)+'</p>','<h2>'+esc(s.material.name)+'</h2><p>'+esc(s.material.affinity)+' · '+esc(s.material.use)+'</p><h2>'+esc(s.plant.name)+'</h2><p>'+esc(s.plant.role)+'</p>'][chapter];
  return hero(s.genre,s.title,s.pitch,'<button data-shelf="back">← All stories</button><button data-shelf="play" class="primary">Try this story</button>',current)+'<div class="shelfTabs">'+['Opening','World','Cast','Factions','Field guide'].map((n,i)=>'<button data-shelf="chapter" data-index="'+i+'" aria-pressed="'+(i===chapter)+'">'+n+'</button>').join('')+'</div><section class="lore15">'+body+'</section>';
  }
- return hero('03 / Publisher · Reader preview','The Moon Shelf','Explore the worlds, meet their casts and read the opening scenes. Your campaign notes stay private.',goButton('publish','Prepare for OOC',true)+goButton('author','Author desk'))+
- '<div class="lunarBar"><h2>Story collection</h2><input id="story-search" aria-label="Search shelf" placeholder="Search title, hero or world" type="search" value="'+esc(term)+'"><select aria-label="Filter shelf" id="story-genre"><option value="">All genres</option>'+Array.from(new Set(books().map(x=>x.genre))).map(g=>'<option '+(g===genre?'selected':'')+'>'+esc(g)+'</option>').join('')+'</select></div><div id="book-grid" class="stack15"></div>';
+ const genres=new Set(['Dark fantasy',...books().map(x=>x.genre)]);
+ return '<div class="shelf19"><div class="lunarBar"><div><div class="eyebrow">03 / Publisher</div><h1>The Moon Shelf</h1></div><div class="toolbar">'+goButton('publish','Prepare for OOC',true)+goButton('author','Author desk')+'</div></div><div id="preview19"></div>'+
+ '<div class="lunarBar"><h2>Story collection</h2><input id="story-search" aria-label="Search shelf" placeholder="Search title, hero or world" type="search" value="'+esc(term)+'"><select aria-label="Filter shelf" id="story-genre"><option value="">All genres</option>'+Array.from(genres).map(g=>'<option '+(g===genre?'selected':'')+'>'+esc(g)+'</option>').join('')+'</select></div><div id="book-grid" class="case19"></div></div>';
 }
 function fillBooks(){
  const draw=()=>{
- const q=term.toLowerCase();
- $('book-grid').innerHTML=books().map((s,i)=>(genre&&s.genre!==genre||![s.title,s.genre,s.world.region,s.hero.name,...s.companions.map(x=>x.name)].join(' ').toLowerCase().includes(q))?'':'<button class="book15" data-shelf="read" data-index="'+i+'">'+image(i)+'<span><small>'+String(i+1).padStart(2,'0')+' / '+esc(s.genre)+'</small>'+esc(s.title)+'</span></button>').join('')||'<p>No matches. Clear the search or choose another genre.</p>';
+ const q=term.trim().toLowerCase(),url='https://astraing-moon-archive.catela.chatgpt.site/';
+ const attrs=' target="_blank" rel="noopener noreferrer"';
+ const featured=(!genre||genre==='Dark fantasy')&&'lest play my love astraing dark fantasy virelle noct alphas dione mira venn renn'.includes(q)?
+ '<section class="feature19"><div class="display19"><i aria-hidden="true">☽　 I　 ☾</i><i aria-hidden="true">✦　 II　 ✦</i><i aria-hidden="true">☽　 III　 ☾</i><a class="binding19" href="'+url+'"'+attrs+'><strong>Lest Play<br>My love</strong></a></div><article><div class="gilt19">Featured · Astraing</div><h2>Lest Play My love</h2><p>My shadow landed first. Now a city above the clouds is living on borrowed hours.</p><div class="links19"><a class="primary" href="'+url+'"'+attrs+'>Open book ↗</a><a href="'+url+'#Scenes"'+attrs+'>56 scenes ↗</a><a href="'+url+'#cast"'+attrs+'>Cast ↗</a></div></article></section>':'';
+ const collection=books().map((s,i)=>(genre&&s.genre!==genre||![s.title,s.genre,s.world.region,s.hero.name,...s.companions.map(x=>x.name)].join(' ').toLowerCase().includes(q))?'':'<button class="book15 binding19" data-shelf="read" data-index="'+i+'">'+image(i)+'<span><small>'+String(i+1).padStart(2,'0')+' / '+esc(s.genre)+'</small>'+esc(s.title)+'</span></button>').join('');
+ $('book-grid').innerHTML=featured+(collection?'<div class="stack15">'+collection+'</div>':'')||'<p class="empty19">No matches. Clear the search or choose another genre.</p>';
  };
  $('story-search').oninput=e=>{term=e.target.value;draw()};$('story-genre').onchange=e=>{genre=e.target.value;draw()};draw();
 }
@@ -289,7 +331,7 @@ const paint=()=>{
  if(memberPage&&!window.AtlasCloud?.eligible())return;
  const active=['author','world','energy','rules','progression','wiki'].includes(route)?1:['publish','shelf'].includes(route)?2:0;
  $('modes').innerHTML=modes.map(([k,label],i)=>'<button data-action="go" data-id="'+(k==='play'&&!branch()?'discover':k)+'" aria-pressed="'+(active===i)+'">'+mark(i)+label+'</button>').join('');
- if(route==='shelf'){$('main').innerHTML=shelf();if($('book-grid')){fillBooks();if(branch())$('main').querySelector('.lunarHero').insertAdjacentHTML('afterend',preview())}}
+ if(route==='shelf'){$('main').innerHTML=shelf();if($('book-grid')){fillBooks();if(branch())$('preview19').innerHTML=preview()}}
  if(route==='discover'){
  const h=$('main').querySelector('.hero');
  if(h)h.outerHTML=hero('01 / Play · Story studio','Under a crimson moon','Choose a world, create your character or return to a saved adventure.',goButton('library','My campaigns',true)+'<button data-world="story">Guided setup</button>'+goButton('shelf','Browse stories'));
