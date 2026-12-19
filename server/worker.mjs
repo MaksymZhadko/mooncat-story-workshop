@@ -24,7 +24,7 @@ async function unseal(env,scope,value){
 const cookie=(name,v,age)=>'__Host-atlas-'+name+'='+v+'; Max-Age='+age+'; Path=/; Secure; HttpOnly; SameSite=Lax';
 const read=(req,key)=>(req.headers.get('Cookie')||'').split(/; */).find(c=>c.startsWith('__Host-atlas-'+key+'='))?.split('=')[1]||'';
 const safe=s=>String(s).replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
-const security=(nonce='')=>({'Cache-Control':'private, no-store','Content-Type':'text/html; charset=utf-8','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'same-origin','Permissions-Policy':'camera=(),microphone=(),geolocation=()','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; script-src "+(nonce?"'nonce-"+nonce+"'":"'none'")+"; base-uri 'none'; frame-ancestors 'none'; form-action 'self' https://github.com; connect-src 'self'"});
+const security=(nonce='')=>({'Cache-Control':'private, no-store','Content-Type':'text/html; charset=utf-8','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'same-origin','Permissions-Policy':'camera=(),microphone=(),geolocation=()','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; script-src "+(nonce?"'nonce-"+nonce+"'":"'none'")+"; base-uri 'none'; frame-ancestors 'none'; form-action 'self' https://github.com https://accounts.google.com; connect-src 'self'"});
 function redirect(location,cookies=[]){
  const h=new Headers(security());h.set('Location',location);for(const c of cookies)h.append('Set-Cookie',c);
  return new Response(null,{status:303,headers:h});
