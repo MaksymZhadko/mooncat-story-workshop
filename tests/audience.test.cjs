@@ -29,3 +29,27 @@ test('separate test receipts reject overrun, zero charges, refunds, missing numb
  assert.equal(policy.receipt(4875,10000,9875),5000);
  for(const args of [[4876,10000,9875],[0,5,6],[0,7,7],[0,null,7],[0,8.5,7],[0,5,-5],[0,NaN,0]])assert.throws(()=>policy.receipt(...args));
 });
+function sample17(n,size){
+ const url='https://ooc.ai/story/'+'a'.repeat(24)+'/episode/'+'b'.repeat(24);
+ const c={source:'OOC run · '+url},b={messages:[]};
+ function add(role,text){b.messages.push({role,text,source:url+' · message '+(b.messages.length+1)})}
+ for(let i=0;i<n;i++){add('player','Go');add('gm','Day 3 '+'x'.repeat(size))}
+ return {c,b,add};
+}
+test('Pacing counts one turn per player action and preserves existing clock cues',()=>{
+ const {c,b,add}=sample17(5,1800);add('gm','continued');
+ const p=policy.pacing(c,b);
+ assert.deepEqual(p.stats,{answered:5,typical:1806,multi:1,dated:5,blocks:6});
+ assert.equal(p.mode,'scene');assert.match(p.text,/Never invent a date/);
+ assert.equal(policy.pacing(c,{messages:[]}).mode,'normal');
+});
+test('Ignore local messages and unrelated runs, require five replies and honor timeline override',()=>{
+ const {c,b,add}=sample17(4,500);
+ b.messages.push({role:'gm',text:'x'.repeat(5000)});
+ assert.equal(policy.pacing(c,b).mode,'normal');
+ add('player','stay');add('gm','yes');
+ assert.equal(policy.pacing(c,b).mode,'dialogue');
+ assert.equal(policy.history({source:c.source.replace(/b$/,'c')},b).answered,0);
+ b.gmPacing='scene';assert.equal(policy.pacing(c,b).mode,'scene');
+ b.gmPacing='invalid';assert.equal(policy.pacing(c,b).setting,'auto');
+});

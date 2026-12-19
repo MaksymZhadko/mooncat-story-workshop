@@ -1,4 +1,4 @@
-# ATLAS 3.16 · Moon Studio
+# ATLAS 3.17 · Moon Studio
 
 [Member archive](https://atlas-crossroads.diperegames.workers.dev/play#ooc) · [Reader shelf](https://atlas-crossroads.diperegames.workers.dev/play#shelf) · [Account](https://atlas-crossroads.diperegames.workers.dev/)
 
@@ -36,3 +36,7 @@ General and unrated campaigns use low-intensity GM instructions. A locked adult 
 Review the text, cover, scenes and endings before story export. New 18+ public story links are blocked because the public reader does not verify age. Existing links remain unchanged. Review or revoke old links from the story link manager. These checks cannot certify OOC compliance or substitute for OOC’s own verification.
 
 The paid-test calculator records a user-reported balance difference in one audience ledger. It does not access OOC. Enter a single test interval without purchases, promotional credits or other play. Do not also count that test in the manual cumulative totals. Budget limits are local accounting controls and cannot prevent spending inside OOC. The synthetic test matrix measures ATLAS behavior only.
+
+## GM response style
+
+In Settings, expand GM limits to change the current timeline. Auto uses the median character count of original OOC replies after at least five answered actions. It groups consecutive GM blocks for one action. Up to 850 characters selects short dialogue, 1,600 or more selects a developed scene, and other cases use standard pacing. These are ATLAS defaults. They do not establish OOC moderation limits. Pacing has no effect on ratings, age checks, consent or credit balances.

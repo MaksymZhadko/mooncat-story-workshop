@@ -32,6 +32,37 @@ function audienceRules(){
  if(used+before-after>5000)throw Error('That charge exceeds the remaining budget for this audience.');
  return used+before-after;
  }
- return {restricted,safeAge,flags,canView,review,receipt,instructions};
+ // Use only original OOC records from this branch. Local GM messages, notes
+ // and other episodes cannot become evidence about the source's behavior.
+ function history(c,b){
+ const url=c?.source?.match(/^OOC run · (https:\/\/ooc\.ai\/(?:story\/[a-f0-9]{24}\/episode|character\/[a-f0-9]{24}\/chat)\/[a-f0-9]{24})$/)?.[1];
+ const turns=[];let current=null,blocks=0;
+ if(url)for(const m of b?.messages||[]){
+ if(!m.source?.startsWith(url+' · message ')){current=null;continue}
+ if(m.role==='player'){current=[];turns.push(current)}
+ else if(m.role==='gm'){blocks++;if(current)current.push(m.text)}
+ else current=null;
+ }
+ const replies=turns.filter(t=>t.length).map(t=>t.join('\n'));
+ const lengths=replies.map(t=>t.length).sort((a,b)=>a-b);
+ const n=replies.length;
+ const dated=replies.filter(t=>/\b(day\s+\d+|\d{1,2}:\d{2}|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/i.test(t)).length;
+ const typical=n?Math.round((lengths[Math.floor((n-1)/2)]+lengths[Math.floor(n/2)])/2):0;
+ return {blocks,answered:n,typical,dated,multi:turns.filter(t=>t.length>1).length};
+ }
+ function pacing(c,b){
+ const stats=history(c,b);
+ const modes={
+ normal:'Use one substantial paragraph for an ordinary scene.',
+ dialogue:'Use a short dialogue exchange and a single observable reaction. Leave space for my reply.',
+ scene:'Develop a single connected scene with setting, consequences and a clear choice. Separate dialogue beats where useful.'
+ };
+ const setting=['normal','dialogue','scene'].includes(b?.gmPacing)?b.gmPacing:'auto';
+ const mode=setting!=='auto'?setting:stats.answered<5?'normal':stats.typical>=1600?'scene':stats.typical<=850?'dialogue':'normal';
+ const continuity=stats.answered>=5&&stats.dated*2>=stats.answered?' Keep established day or time markers when known. Never invent a date or advance time without cause.':'';
+ const text=modes[mode]+continuity+' Treat consecutive narration blocks as one response to my action. Do not take a second turn, resolve an unchosen action or award progress twice. Stop when my input matters.';
+ return {stats,mode,setting,text};
+ }
+ return {restricted,safeAge,flags,canView,review,receipt,instructions,history,pacing};
 }
 if(typeof module!=='undefined'&&module.exports)module.exports=audienceRules;else window.AtlasAudience=audienceRules();

@@ -189,7 +189,7 @@ const rules16=window.AtlasAudience;
 const basePacket=packet;
 const makePacket=(allow=false)=>{
  const c=campaign();
- return basePacket().replace(/^Content: mature themes [^\n]+/m,()=>rules16.instructions(c,allow));
+ return basePacket().replace('Ordinary scenes use one substantial flowing paragraph.',()=>rules16.pacing(c,branch()).text).replace(/^Content: mature themes [^\n]+/m,()=>rules16.instructions(c,allow));
 };
 packet=()=>makePacket(false);
 function showFlags(){
@@ -200,6 +200,20 @@ function showFlags(){
  if(['settings','play','session'].includes(route)){
  const details=document.createElement('details');details.className='rating15';
  details.innerHTML='<summary>GM limits · '+label+' · '+(f.mature?'Mature themes on':'Low intensity')+'</summary><p style="white-space:pre-line">'+esc(rules16.instructions(c))+'</p><p>'+ (f.romance?'Scene check available. Check consent again for every scene.':'Intimacy off. A rating alone never enables it.')+'</p>'+(route==='settings'?'':goButton('settings','Review GM settings'));
+ const pace=rules16.pacing(c,branch()),stats=pace.stats;
+ const names={auto:'Automatic',normal:'Standard',dialogue:'Short dialogue',scene:'Developed scene'};
+ const box=document.createElement('section');box.className='oc-batch';
+ box.innerHTML='<div class="eyebrow">GM response style · current timeline</div><h3>'+names[pace.mode]+'</h3><p>'+esc(pace.text)+'</p><small>'+(stats.answered?stats.answered+' answered turns · '+stats.blocks+' original response blocks · '+stats.multi+' multi-part turns · '+stats.typical.toLocaleString('en-US')+' median characters · '+stats.dated+' turns with calendar or clock cues. Source ratings and charges are not inferred.':'Automatic uses standard pacing until this timeline has at least five imported OOC replies.')+'</small>';
+ if(route==='settings'){
+ box.insertAdjacentHTML('beforeend','<label>Response style<select id="pace17">'+Object.entries(names).map(([k,v])=>'<option value="'+k+'" '+(k===pace.setting?'selected':'')+'>'+v+'</option>').join('')+'</select></label><button type="button">Save response style</button>');
+ const selected=branch();
+ box.querySelector('button').onclick=()=>{
+ const value=box.querySelector('select').value;
+ if(c!==campaign()||selected!==branch()||!Object.hasOwn(names,value))return toast('Review the active timeline first.');
+ if(updateBranch(b=>{if(value==='auto')delete b.gmPacing;else b.gmPacing=value}))toast('Response style saved for this timeline.');
+ };
+ }
+ details.append(box);
  const target=host.querySelector('.rating15')||host.querySelector('h1,h2')||host.firstElementChild;
  if(target)target.after(details);
  }
