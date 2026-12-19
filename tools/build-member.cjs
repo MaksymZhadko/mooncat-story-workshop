@@ -5,7 +5,7 @@ const base=path.resolve(__dirname,'../site/atlas');
 function bundle(matrix,library){
  const file=name=>fs.readFileSync(path.join(base,name),'utf8');
  const safe=x=>JSON.stringify(x).replaceAll('<','\\u003c');
- const html=file('index.html').replace('ATLAS 7 | Story Studio','ATLAS 3.12 | Crossroads • Member edition')
+ const html=file('index.html').replaceAll('.js?v=312','.js').replace('ATLAS 7 | Story Studio','ATLAS 3.12 | Crossroads • Member edition')
   .replace('content="no-referrer"','content="same-origin"')
   .replace(/<link rel="stylesheet" href="\.\/([\w.-]+)">/g,(_,name)=>'<style>'+file(name)+'</style>')
   .replace('id="rules-data" type="application/json">null',()=>'id="rules-data" type="application/json">'+safe(matrix))
