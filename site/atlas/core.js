@@ -21,7 +21,7 @@ function createCampaign(input){
 }
 function createBranch(label,parent){
  const b={id:ident('BRN'),label:text(label||'Main timeline','Branch label',100),parent:parent?parent.id:null,revision:0,scene:ident('SCN'),pools:{qi:null,mana:null},messages:[],memories:[],events:[],usedBuilds:[],notes:'',created:new Date().toISOString()};
- if(parent){for(const k of ['pools','messages','memories','events','usedBuilds','notes'])b[k]=structuredClone(parent[k]);if(parent.wikiPins)b.wikiPins=structuredClone(parent.wikiPins);if(parent.social)b.social=structuredClone(parent.social);if(parent.sandboxes)b.sandboxes=structuredClone(parent.sandboxes);if(parent.vesselPreset)b.vesselPreset=structuredClone(parent.vesselPreset);if(parent.heroCard)b.heroCard=parent.heroCard;if(parent.codex)b.codex=structuredClone(parent.codex);if(parent.game)b.game=structuredClone(parent.game);b.sourceRevision=parent.revision;}
+ if(parent){for(const k of ['pools','messages','memories','events','usedBuilds','notes'])b[k]=structuredClone(parent[k]);if(parent.author)b.author=structuredClone(parent.author);if(parent.wikiPins)b.wikiPins=structuredClone(parent.wikiPins);if(parent.social)b.social=structuredClone(parent.social);if(parent.sandboxes)b.sandboxes=structuredClone(parent.sandboxes);if(parent.vesselPreset)b.vesselPreset=structuredClone(parent.vesselPreset);if(parent.heroCard)b.heroCard=parent.heroCard;if(parent.codex)b.codex=structuredClone(parent.codex);if(parent.game)b.game=structuredClone(parent.game);b.sourceRevision=parent.revision;}
  return b;
 }
 const socialKeys={
@@ -91,6 +91,8 @@ function validateState(s){
     if(b.pools?.[k]!==null)finite(b.pools?.[k],k+' pool');
    }
    if(!Array.isArray(b.usedBuilds)||b.usedBuilds.some(x=>typeof x!=='string'||!/^BLD\d{6,}$/.test(x))||new Set(b.usedBuilds).size!==b.usedBuilds.length)fail('Invalid build ledger');
+   if(b.author!==undefined)(typeof module!=='undefined'&&module.exports?require('./desk.js'):root.AtlasDesk).validate(b.author);
+   if(b.publication!==undefined)(typeof module!=='undefined'&&module.exports?require('./publish.js'):root.AtlasPublish).validate(b.publication);
    if(b.game!==undefined){
     Engine.validate(b.game);
     for(const skill of b.game.skills)if(skill.rule!==undefined)validateSkillRule(skill.rule);

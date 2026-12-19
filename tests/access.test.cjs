@@ -51,9 +51,9 @@ test('GitHub registration, authenticated session, request, owner approval, expir
   assert.equal((await call('/matrix.json',user)).status,403);
   assert.equal((await submit(owner,'/approve',71)).status,303);
   const testBody="<body><script>const key='atlas.studio.v3'</script></body>";
-  db.prepare('INSERT INTO releases VALUES(?,?)').run('studio311',zlib.gzipSync(testBody).toString('base64'));
+  db.prepare('INSERT INTO releases VALUES(?,?)').run('studio312',zlib.gzipSync(testBody).toString('base64'));
   const matrix={'Social · Emotional baseline':[[{v:'Joy',f:''}]]};
-  db.prepare('INSERT INTO releases VALUES(?,?)').run('matrix311',zlib.gzipSync(JSON.stringify(matrix)).toString('base64'));
+  db.prepare('INSERT INTO releases VALUES(?,?)').run('matrix312',zlib.gzipSync(JSON.stringify(matrix)).toString('base64'));
   assert.deepEqual(await (await call('/matrix.json',user)).json(),matrix);
   assert.match(await (await call('/',user)).text(),/108 worksheets/);
   const member=await call('/play',user);assert.equal(member.status,200);

@@ -69,7 +69,7 @@ function persist(data,old){
 }
 function lock(){
  if(locked)return;
- locked=true;clearTimeout(timer);clearTimeout(toastTimer);
+ locked=true;window.AtlasBridge?.reset();clearTimeout(timer);clearTimeout(toastTimer);
  state.campaigns.length=0;state.selected=null;queue=[];model?.tracks.clear();window.AtlasWikiUI?.reset();window.AtlasSandbox?.reset();window.AtlasLibraryUI?.reset();window.AtlasWorldUI?.reset();window.AtlasUI?.views.social?.reset();window.AtlasUI?.drafts.clear();
  // Remove rendered data immediately on session change, including any open dialog.
  document.body.replaceChildren();

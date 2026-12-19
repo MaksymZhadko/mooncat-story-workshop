@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "ATLAS Story Companion",
+  "description": "Move a reviewed excerpt between an ATLAS member story and an OOC story in two chosen tabs.",
+  "version": "1.0.0",
+  "minimum_chrome_version": "120",
+  "permissions": ["activeTab", "scripting", "storage", "alarms"],
+  "incognito": "not_allowed",
+  "action": { "default_popup": "popup.html", "default_title": "ATLAS Story Companion" },
+  "background": { "service_worker": "expiry.js" },
+  "content_security_policy": { "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" }
+}

@@ -1,0 +1,8 @@
+#modes{display:flex;gap:5px;padding:6px;margin:16px clamp(12px,3vw,36px) 0;background:#181b24;border:1px solid #303543;border-radius:15px}
+#modes button{flex:1;background:transparent;border:1px solid transparent;color:#b9c0cb;font-weight:650;padding:9px 3px}
+#modes small,.moonBox small{font:12px ui-monospace,monospace;color:#dfa96e;letter-spacing:.05em}
+#modes button[aria-pressed=true]{background:#34313c;border-color:#675343;color:#ffdcac}
+.moonBox{margin:16px 0;padding:18px;border-radius:15px;border:1px solid #39404c;background:#191e27;overflow-wrap:anywhere}
+#moon-list>button{display:block;width:100%;text-align:left;margin:6px 0}
+#moon-tools{display:contents}.moonBox .toolbar>*{max-width:100%}.moonBox input[type=file]{display:none}
+@media(max-width:580px){#modes small{display:none}#modes button{font-size:13px}}

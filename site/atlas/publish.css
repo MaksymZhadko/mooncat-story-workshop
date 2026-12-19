@@ -1,0 +1,31 @@
+.op{scroll-margin-top:108px;overflow-wrap:anywhere;--op-mint:#a5e2d1}
+.op .op-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,29%);gap:18px;align-items:start}
+.op .op-body,.op .op-field,.op .op-row>*{min-width:0}
+.op .op-heading,.op .op-field>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.op .op-heading{justify-content:space-between;margin-bottom:14px}
+.op .op-heading h2{margin:0}
+.op .op-heading a,.op .op-side,.op #op-status{font-size:13px}
+.op .op-side{background:linear-gradient(150deg,#19272b,var(--panel) 55%);border-color:#35444a}
+.op .op-side .eyebrow,.op #op-status,.op a{color:var(--op-mint)}
+.op .op-side p{color:#c5ccd8}
+.op .op-side .toolbar{margin-bottom:8px}
+.op .op-side .muted{margin-top:12px;color:var(--muted)}
+.op .op-steps{display:grid;gap:6px;grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:14px}
+.op .op-steps button{min-height:46px;text-align:left;padding:8px;font-size:13px;background:#151921}
+.op .op-steps button span{font-size:11px;color:var(--muted);padding-right:4px;font-variant-numeric:tabular-nums}
+.op .op-steps button[aria-current]{background:#19312d;border-color:#52867b;color:var(--op-mint)}
+.op .op-steps button[aria-current] span{color:var(--op-mint)}
+.op .op-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(138px,100%),1fr));gap:0 12px}
+.op .op-field{margin:10px 0 16px}
+.op .op-field label{font-size:13px;font-weight:600;flex:1}
+.op .op-field small{font-size:11px;font-variant-numeric:tabular-nums}
+.op .op-field .small{font-size:11px;padding:3px 8px}
+.op .op-field input,.op .op-field textarea{font-size:15px;line-height:1.5}
+.op .op-item{padding:14px 16px 2px;background:#14171f;border:1px solid var(--line);border-radius:14px;margin-bottom:15px}
+.op .op-item strong{margin-right:auto;color:var(--op-mint)}
+.op .op-proof{white-space:pre-wrap;word-break:break-word;background:#11141a;border:1px solid var(--line);padding:18px;border-radius:14px;max-height:52vh;overflow:auto;font:14px/1.7 system-ui,sans-serif}
+.op #op-url{margin-bottom:12px}.op summary{cursor:pointer;color:var(--op-mint);margin-bottom:12px}
+.op details{padding:15px 0;margin-bottom:12px;border-block:1px solid var(--line)}
+.op button+button.quiet{margin-left:4px}
+@media(max-width:1060px){.op .op-layout{grid-template-columns:minmax(0,1fr)}.op .op-steps button{text-align:center}}
+@media(max-width:560px){.op .op-steps button{font-size:12px;padding:4px 2px}.op .op-steps button span{display:block}.op .card{padding:16px}.op .op-row{grid-template-columns:1fr}.op .op-field{margin:6px 0 12px}.op .op-field input,.op .op-field textarea{font-size:16px}}
