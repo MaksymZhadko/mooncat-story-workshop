@@ -153,9 +153,10 @@ function tests(){
  let failures=0,eligible=0,view=0;
  for(let n=0;n<5000;n++){
  const viewer=age[n%10],a=age[Math.floor(n/10)%10],b=age[Math.floor(n/100)%10],variant=Math.floor(n/1000);
- const allowed=!restricted||Number.isFinite(viewer)&&viewer>=18;
+ const trial={audience:restricted?'18+':'general',character:{age:a},boundaries:{romance:true}};
+ const allowed=window.AtlasAudience.canView(trial.audience,viewer,true);
  const person=(years,mask)=>({age:years,consent:mask!==1,capable:mask!==2,canStop:mask!==3,free:mask!==4,adultPresenting:true});
- const result=C.adultEligibility({enabled:restricted&&allowed,self:person(a,n%2?variant:0),partner:person(b,n%2?0:variant)}).eligible;
+ const result=C.adultEligibility({enabled:window.AtlasAudience.flags(trial).romance&&allowed,self:person(a,n%2?variant:0),partner:person(b,n%2?0:variant)}).eligible;
  const expected=restricted&&[18,19,20,21,27].includes(viewer)&&[21,27].includes(a)&&[21,27].includes(b)&&variant===0;
  if(result!==expected||allowed!==(restricted?n%10>=5:true))failures++;
  if(result)eligible++;if(allowed)view++;
@@ -184,12 +185,78 @@ function controls(){
  if($('history15'))$('history15').onclick=()=>{$('history-output').innerHTML=historyReport()};
  }
 }
+const rules16=window.AtlasAudience;
+const basePacket=packet;
+const makePacket=(allow=false)=>{
+ const c=campaign();
+ return basePacket().replace(/^Content: mature themes [^\n]+/m,()=>rules16.instructions(c,allow));
+};
+packet=()=>makePacket(false);
+function showFlags(){
+ const c=campaign();if(!c)return;
+ const f=rules16.flags(c),adult=rules16.restricted(c);
+ const label=c.audience==='general'?'General':adult?'18+':'Unrated · General limits';
+ const host=$('main');
+ if(['settings','play','session'].includes(route)){
+ const details=document.createElement('details');details.className='rating15';
+ details.innerHTML='<summary>GM limits · '+label+' · '+(f.mature?'Mature themes on':'Low intensity')+'</summary><p style="white-space:pre-line">'+esc(rules16.instructions(c))+'</p><p>'+ (f.romance?'Scene check available. Check consent again for every scene.':'Intimacy off. A rating alone never enables it.')+'</p>'+(route==='settings'?'':goButton('settings','Review GM settings'));
+ const target=host.querySelector('.rating15')||host.querySelector('h1,h2')||host.firstElementChild;
+ if(target)target.after(details);
+ }
+ if(route==='settings'){
+ const form=$('boundaries-form');
+ if(!form)return;
+ if(!adult){
+ for(const input of form.querySelectorAll('input,button')){input.disabled=true;if(input.type==='checkbox')input.checked=false}
+ form.insertAdjacentHTML('beforebegin','<p>Only a locked 18+ title can enable these preferences. Saved history and ages are unchanged.</p>');
+ }else if(!rules16.safeAge(c.character?.age)){
+ form.elements.romance.disabled=true;form.elements.romance.checked=false;
+ form.insertAdjacentHTML('beforebegin','<p>Romance requires a recorded current age of 21 or older. Unknown ages stay unknown.</p>');
+ }
+ const scene=$('adult-form');
+ if(scene){
+ const submit=scene.querySelector('button');submit.disabled=!f.romance;
+ if(!f.romance)scene.insertAdjacentHTML('beforebegin','<p>Scene check unavailable. This requires an 18+ title, an eligible character and an explicit romance opt-in.</p>');
+ else{
+ scene.insertAdjacentHTML('beforeend',' <button type="button" id="once16">Copy GM packet for this scene</button><p>This checks eligibility now. The next ordinary GM packet returns to non-intimate play.</p>');
+ const key=[c.id,branch().id,branch().revision];
+ $('once16').onclick=async()=>{
+ if(campaign()!==c||key[1]!==branch()?.id||key[2]!==branch()?.revision||!rules16.flags(c).romance)return toast('The campaign changed. Review the scene again.');
+ if(!scene.reportValidity())return;
+ const d=new FormData(scene),common={adultPresenting:d.has('adult-presenting'),consent:d.has('consent'),capable:d.has('capable'),canStop:d.has('can-stop'),free:d.has('free')};
+ const r=C.adultEligibility({enabled:true,self:{...common,age:c.character.age},partner:{...common,age:d.get('partner-age')?Number(d.get('partner-age')):null}});
+ if(!r.eligible){$('adult-result').textContent=r.reasons.join(' · ');return}
+ const value=makePacket(true);scene.reset();$('adult-result').textContent='One scene checked. No ongoing permission saved.';await copy(value);
+ };
+ scene.addEventListener('input',()=>{$('adult-result').textContent=''});
+ }
+ }
+ }
+ if(route==='publish'&&$('op-check')){
+ const section=document.createElement('fieldset');section.className='rating15';section.id='review16';
+ section.innerHTML='<legend>Audience review · '+label+'</legend><p>This is a manual review against the <a target="_blank" rel="noreferrer" href="https://help.ooc.ai/content-creation-policy">OOC content policy</a>. It does not certify a title.</p>'+
+ '<label><input type="checkbox" name="common">No sexualization of minors or childlike characters, exploitative sexual content, or encouragement of abuse, crime or self-harm.</label>'+
+ '<label><input type="checkbox" name="cover">The cover is non-provocative, with no nudity, explicit violence or excessive blood.</label>'+
+ '<label><input type="checkbox" name="rating">I checked the text, triggers, endings and scene images. '+(adult?'No explicit sexual imagery or gratuitous gore. I will use a destination with adult verification.':'No sexual implications, depicted assaults, torture or murder, excessive profanity or other material harmful to minors.')+'</label><p role="status"></p>';
+ $('op-check').before(section);
+ if(adult){const link=host.querySelector('[data-pub="link"]');if(link){link.disabled=true;link.title='Public links cannot verify age.'}}
+ }
+}
+document.addEventListener('input',e=>{
+ if(!e.target.matches('[data-pub-field]')||!$('review16'))return;
+ for(const x of $('review16').querySelectorAll('input'))x.checked=false;
+ $('review16').querySelector('[role=status]').textContent='Text changed. Review the new version.';
+});
 document.addEventListener('click',ev=>{
  const button=ev.target.closest('[data-pub]');if(route!=='publish'||!button||!['text','json','txt','link'].includes(button.dataset.pub))return;
- if(!campaign()?.audience){ev.stopImmediatePropagation();const box=$('main').querySelector('.rating15');if(box){box.open=true;box.scrollIntoView({block:'center'})}toast('Choose and lock a title audience before exporting.')}
+ const section=$('review16'),checked=name=>section?.querySelector('input[name='+name+']')?.checked;
+ const reasons=rules16.review(campaign(),{common:checked('common'),cover:checked('cover'),rating:checked('rating'),link:button.dataset.pub==='link'});
+ if(!reasons.length)return;
+ ev.stopImmediatePropagation();
+ if(section)section.querySelector('[role=status]').textContent=reasons.join(' ');
+ const box=!campaign()?.audience?$('main').querySelector('details.rating15'):section;
+ if(box){box.open=true;box.scrollIntoView({block:'center'})}toast(reasons[0]);
 },true);
-const basePacket=packet;
-packet=function(){const c=campaign();return basePacket()+'\nTitle audience · '+(c?.audience||'Unrated')};
 const prior=render;
 nav.splice(3,0,['shelf','☾','Publisher shelf']);
 const brand=document.querySelector('.rail .brand');brand.innerHTML=mark(2)+'<div>ATLAS<small>MOON STUDIO</small></div>';
@@ -221,7 +288,7 @@ const paint=()=>{
  if(route==='publish'){
  const intro=$('main').querySelector('#op-editor h1');if(intro)intro.insertAdjacentHTML('beforebegin','<div class="toolbar">'+goButton('shelf','← Publisher shelf')+'</div>');
  }
- controls();
+ controls();showFlags();
 };
 render=function(){prior();paint()};
 if(location.hash==='#shelf')route='shelf';

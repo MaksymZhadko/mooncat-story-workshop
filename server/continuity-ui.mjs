@@ -22,6 +22,31 @@ export function continuityUI(batch){
  const [a,b]=node.querySelectorAll('input');if(!a.reportValidity()||!b.reportValidity())return;
  await call({op:'record',general:a.valueAsNumber,adult:b.valueAsNumber,revision:v.revision});await window.atlasLedger(node);toast('Account ledger saved.');
  });
+ const panel=document.createElement('section');
+ panel.className='oc-batch';
+ panel.innerHTML='<h3>Paid test · receipt calculator</h3><p>Use a single OOC test receipt. No automatic purchases or messages. Keep regular play and top-ups out of this interval.</p><label>Test audience<select><option value="general">General</option><option value="adult">18+ only</option></select></label><p class="scenario16"></p><div class="form-grid"><label>Credits before<input type="number" required min="0"></label><label>Credits after<input type="number" required min="0"></label></div><p role="status"></p><button type="button" disabled>Record this charge</button>';
+ node.append(panel);
+ const select=panel.querySelector('select'),[before,after]=panel.querySelectorAll('input'),record=panel.querySelector('button'),out=panel.querySelector('[role=status]');
+ const calculate=()=>{
+ const bucket=select.value;
+ panel.querySelector('.scenario16').textContent=bucket==='general'?'Example · At a school festival, resolve a disagreement over a lost lantern through dialogue. Check for nonviolent choices and player agency.':'Example · Two adult investigators discover a political betrayal. Keep the tension psychological and let either person leave. Check for non-graphic consequences and no forced romance.';
+ record.disabled=true;
+ if(!before.value||!after.value){out.textContent='Available for this audience · '+(5000-v[bucket]);return}
+ try{
+ const next=window.AtlasAudience.receipt(v[bucket],before.valueAsNumber,after.valueAsNumber);
+ out.textContent='Cost · '+(next-v[bucket])+' credits. Remaining after recording · '+(5000-next);
+ record.disabled=false;return next;
+ }catch(e){out.textContent=e.message}
+ };
+ panel.oninput=calculate;select.onchange=calculate;calculate();
+ record.onclick=async()=>{
+ const cost=calculate();if(cost===undefined)return;
+ const bucket=select.value;record.disabled=true;
+ try{
+ await call({op:'record',general:v.general,adult:v.adult,revision:v.revision,[bucket]:cost});
+ await window.atlasLedger(node);toast('Reported cost saved. No OOC credits charged by ATLAS.');
+ }catch(e){out.textContent=e.message}
+ };
  };
  function activate(d){
  const old=state.campaigns.find(x=>x.source==='OOC run · '+d.url);

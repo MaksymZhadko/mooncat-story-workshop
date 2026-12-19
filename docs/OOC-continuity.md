@@ -1,4 +1,4 @@
-# ATLAS 3.15 · Moon Studio
+# ATLAS 3.16 · Moon Studio
 
 [Member archive](https://atlas-crossroads.diperegames.workers.dev/play#ooc) · [Reader shelf](https://atlas-crossroads.diperegames.workers.dev/play#shelf) · [Account](https://atlas-crossroads.diperegames.workers.dev/)
 
@@ -26,3 +26,13 @@ Open Audience tests in OOC continuity, Settings or Test Lab. The local 10,000-ca
 Apply server/continuity.sql to the member DB. Keep APP_WRAP_KEY and SAVE_KEY unchanged. Bundle server/worker.mjs for the browser platform with esbuild, format esm. The Worker enhances the studio313 shell at runtime. Keep all source exports and provider credentials out of git.
 
 Google web callback is https://atlas-crossroads.diperegames.workers.dev/google/callback. Use the one-time encrypted owner registration form or Worker secrets GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET. Google subject binding requires a current GitHub member session.
+
+## ATLAS 3.16 · GM limits and receipt checks
+
+[Published OOC content rules](https://help.ooc.ai/content-creation-policy) · [ATLAS settings](https://atlas-crossroads.diperegames.workers.dev/play#settings)
+
+General and unrated campaigns use low-intensity GM instructions. A locked adult rating enables separate opt-ins. The default packet keeps intimacy off. An eligible participant can use **Copy GM packet for this scene** after checking both ages, adult presentation, consent, capacity, freedom to refuse and lack of coercion. Subsequent packets return to the default. ATLAS keeps the original messages intact. Review the entire packet before sending it to anyone.
+
+Review the text, cover, scenes and endings before story export. New 18+ public story links are blocked because the public reader does not verify age. Existing links remain unchanged. Review or revoke old links from the story link manager. These checks cannot certify OOC compliance or substitute for OOC’s own verification.
+
+The paid-test calculator records a user-reported balance difference in one audience ledger. It does not access OOC. Enter a single test interval without purchases, promotional credits or other play. Do not also count that test in the manual cumulative totals. Budget limits are local accounting controls and cannot prevent spending inside OOC. The synthetic test matrix measures ATLAS behavior only.
