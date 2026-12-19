@@ -45,3 +45,22 @@ test('Google consent is tied to a session and a unique subject, with no email ma
  db.exec("UPDATE members SET status='revoked' WHERE id=1");
  assert.notEqual((await callback(await send('/google/login'))).status,303);
 });
+test('only owner can provision an encrypted Google client once',async()=>{
+ const {db,env}=require('./worker-fixture.cjs')(),worker=(await import('../server/worker.mjs')).default;
+ db.exec(fs.readFileSync('server/continuity.sql','utf8'));
+ const base='https://atlas-crossroads.diperegames.workers.dev',hash=s=>crypto.createHash('sha256').update(s).digest('base64url');
+ db.exec("INSERT INTO app VALUES(1,'test','test')");
+ const owner=112210705;
+ for(let i of [1,owner]){
+ db.prepare("INSERT INTO members VALUES(?,?,'approved',1)").run(i,'user'+i);
+ db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(hash('token'+i),i,4102444800);
+ }
+ const client='1234567890-mockclient.apps.googleusercontent.com',secret='GOCSPX-'+'x'.repeat(24);
+ const setup=i=>worker.fetch(new Request(base+'/google/setup',{method:'POST',headers:{Cookie:'__Host-atlas-session=token'+i,Origin:base},body:new URLSearchParams({client,secret,proof:hash('form:token'+i)})}),env);
+ assert.notEqual((await setup(1)).status,303);
+ assert.equal((await setup(owner)).status,303);
+ assert.notEqual((await setup(owner)).status,303);
+ assert.ok(!db.prepare('SELECT payload FROM google_app').get().payload.includes(secret));
+ const begin=await worker.fetch(new Request(base+'/google/login'),env);
+ assert.equal(new URL(begin.headers.get('Location')).searchParams.get('client_id'),client);
+});

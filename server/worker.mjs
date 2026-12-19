@@ -123,10 +123,15 @@ async function route(req,env){
  if(req.method==='GET'&&['/login','/callback'].includes(p))return oauth(req,env,url,a);
  const t=read(req,'session'),digest=await hash(t);
  const who=t&&await env.DB.prepare('SELECT id,login,status FROM members JOIN sessions ON member=id WHERE digest=? AND expires>?').bind(digest,now()).first();
- const googleReady=!!(env.GOOGLE_CLIENT_ID&&env.GOOGLE_CLIENT_SECRET);
+ let provider=env;
+ if((p==='/'||p==='/play'&&!who||p.startsWith('/google/'))&&!(env.GOOGLE_CLIENT_ID&&env.GOOGLE_CLIENT_SECRET)){
+  let rec;try{rec=await env.DB.prepare('SELECT payload FROM google_app WHERE slot=1').first()}catch{}
+  if(rec)provider={DB:env.DB,APP_WRAP_KEY:env.APP_WRAP_KEY,...await unseal(env,'google-client',rec.payload)};
+ }
+ const googleReady=!!(provider.GOOGLE_CLIENT_ID&&provider.GOOGLE_CLIENT_SECRET);
  const googleButton=googleReady?' <a class="button" href="/google/login">Sign in with Google</a>':'';
  if(p==='/api/ooc')return archive(req,env,who,await hash('sync:'+t),BASE,{hash,seal,unseal});
- if(req.method==='GET'&&['/google/login','/google/callback'].includes(p))return google(req,env,who,digest,url,{BASE,seal,unseal,read,rand,hash,now,stop,redirect,cookie});
+ if(req.method==='GET'&&['/google/login','/google/callback'].includes(p))return google(req,provider,who,digest,url,{BASE,seal,unseal,read,rand,hash,now,stop,redirect,cookie});
  if(p==='/api/story-links')return storyManage(req,env,who,await hash('sync:'+t),BASE,{hash,seal,rand,now});
  if(p.startsWith('/api/saves/')){
   try{return await saveRequest(req,env,who,await hash('sync:'+t),BASE,p.slice('/api/saves/'.length))}catch{return Response.json({error:'unavailable'},{status:503,headers:{'Cache-Control':'no-store'}})}
@@ -147,7 +152,14 @@ async function route(req,env){
   }
   const d=new URLSearchParams(body);
   if(d.get('proof')!==csrf)return stop('Reload your account page before submitting.');
-  if(p==='/google/link')return google(req,env,who,digest,url,{BASE,seal,unseal,read,rand,hash,now,stop,redirect,cookie});
+  if(p==='/google/setup'&&admin&&who.status==='approved'&&!googleReady){
+   const id=d.get('client')?.trim(),secret=d.get('secret')?.trim();
+   if(!/^\d+-[a-zA-Z0-9_-]{8,150}\.apps\.googleusercontent\.com$/.test(id||'')||!/^GOCSPX-[a-zA-Z0-9_-]{15,150}$/.test(secret||''))return stop('Recheck the web client details.');
+   const payload=await seal(env,'google-client',{GOOGLE_CLIENT_ID:id,GOOGLE_CLIENT_SECRET:secret});
+   await env.DB.prepare('INSERT INTO google_app(slot,payload) VALUES(1,?)').bind(payload).run();
+   return redirect('/');
+  }
+  if(p==='/google/link')return google(req,provider,who,digest,url,{BASE,seal,unseal,read,rand,hash,now,stop,redirect,cookie});
   if(p==='/google/unlink'){
    await env.DB.batch([env.DB.prepare('DELETE FROM linked_google WHERE member=?').bind(who.id),env.DB.prepare('DELETE FROM sessions WHERE member=?').bind(who.id)]);
    return redirect('/',[cookie('session','',0),cookie('google','',0)]);
@@ -192,6 +204,7 @@ async function route(req,env){
  body+=linked?form('google/unlink','Disconnect Google and end all sessions'):form('google/link','Connect my Google account');
  }else body+='<p>Google sign-in is awaiting OAuth configuration. Use GitHub for now.</p>';
  }
+ if(admin&&who.status==='approved'&&!googleReady)body+='<details><summary>Owner · Register Google OAuth web client</summary><p>Authorized redirect URI <code>'+BASE+'/google/callback</code>. Encrypted once. No billing required.</p><form autocomplete="off" action="/google/setup" method="post"><input type="hidden" name="proof" value="'+csrf+'"><label>Google client ID <input required name="client" spellcheck="false"></label><label>Google client secret <input required type="password" name="secret" autocomplete="new-password"></label><button>Register Google client</button></form></details>';
  body+=form('logout','Sign out');
  if(admin){
   const records=(await env.DB.prepare("SELECT id,login,status FROM members WHERE id<>? AND status<>'new' ORDER BY changed DESC").bind(OWNER).all()).results;
