@@ -3,17 +3,17 @@
 const {chromium,webkit}=require('playwright');
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'../site'),out=path.resolve(__dirname,'../ui-results');fs.mkdirSync(out,{recursive:true});
-const results=[],errors=[];let portable='';
+const results=[],errors=[],browsers=[];let portable='';
 const server=http.createServer((req,res)=>{try{const u=new URL(req.url,'http://localhost');if(u.pathname==='/__portable.html'&&portable){res.setHeader('Content-Type','text/html');return res.end(portable);}let target=path.resolve(root,'.'+decodeURIComponent(u.pathname));if(!target.startsWith(root+path.sep)&&target!==root){res.writeHead(403);return res.end();}if(fs.statSync(target).isDirectory())target=path.join(target,'index.html');const ext=path.extname(target);res.setHeader('Content-Type',({'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json'})[ext]||'application/octet-stream');res.end(fs.readFileSync(target));}catch{res.writeHead(404);res.end('Not found');}});
 const routes={home:['overview','projects','sync','sessions','issues','state','tests','release'],create:['build','actors','relationships','worlds','locations','factions','lore','scenes','compile','overview','library','creator','intros','stats','media','keywords','endings','play','memory','audit','transfer','settings'],play:['discover','author','publish','wiki','lab','library','play','session','social','memories','world','energy','progression','rules','access','settings','patches','sources'],organize:['dashboard','projects','tasks','prompts','bots','builder','tools','storage','activity']};
 const paths={home:'',create:'studio/',play:'atlas/',organize:'progress/'};
 function ok(name,detail={}){results.push({name,passed:true,...detail});console.log('PASS '+name);}
 async function check(name,fn){try{await fn();ok(name);}catch(e){results.push({name,passed:false,error:e.message});console.error('FAIL '+name+': '+e.message);}}
-async function layout(page,label){const x=await page.evaluate(()=>({width:innerWidth,document:document.documentElement.scrollWidth,mainTop:document.querySelector('main')?.getBoundingClientRect().top,chrome:document.querySelectorAll('.oso-topbar').length,offenders:[...document.querySelectorAll('body *')].filter(e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width&&r.right>innerWidth+2&&s.position!=='fixed'&&s.display!=='none';}).slice(0,8).map(e=>e.tagName+'.'+e.className)}));assert.equal(x.chrome,1,label);assert.ok(x.document<=x.width+2,label+' horizontal overflow: '+JSON.stringify(x));assert.ok((await page.locator('main').innerText()).trim().length>0,label+' empty main');}
+async function layout(page,label){const x=await page.evaluate(()=>({width:innerWidth,document:document.documentElement.scrollWidth,mainTop:document.querySelector('main')?.getBoundingClientRect().top,chrome:document.querySelectorAll('.oso-topbar').length,accent:getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(),offenders:[...document.querySelectorAll('body *')].filter(e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width&&r.right>innerWidth+2&&s.position!=='fixed'&&s.display!=='none';}).slice(0,8).map(e=>e.tagName+'.'+e.className)}));assert.equal(x.chrome,1,label);assert.equal(x.accent,'#c9dfa8',label+' shared design tokens');assert.ok(x.document<=x.width+2,label+' horizontal overflow: '+JSON.stringify(x));assert.ok((await page.locator('main').innerText()).trim().length>0,label+' empty main');}
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port+'/';
 try{
  for(const [engine,widths] of [[chromium,[320,390,768,1440]],[webkit,[390]]]){
-  const browser=await engine.launch();const engineName=engine===chromium?'chromium':'webkit';
+  const browser=await engine.launch();browsers.push(browser);const engineName=engine===chromium?'chromium':'webkit';
   for(const width of widths){const ctx=await browser.newContext({viewport:{width,height:width<800?844:1000},acceptDownloads:true});ctx.setDefaultTimeout(15000);const page=await ctx.newPage();page.on('pageerror',e=>errors.push({engine:engineName,width,url:page.url(),error:e.message}));page.on('dialog',d=>d.accept(d.type()==='prompt'?'Synthetic test record':undefined));
    for(const [area,sections] of Object.entries(routes)){
     await page.goto(base+paths[area]);await page.waitForSelector('.oso-topbar');
@@ -40,5 +40,5 @@ try{
   await browser.close();
  }
  await check('No uncaught browser exceptions',async()=>assert.deepEqual(errors,[]));
-}catch(e){results.push({name:'Browser suite infrastructure',passed:false,error:e.stack});console.error(e);}finally{server.close();fs.writeFileSync(path.join(out,'results.json'),JSON.stringify({results,errors,passed:results.filter(x=>x.passed).length,failed:results.filter(x=>!x.passed).length},null,2));if(results.some(x=>!x.passed))process.exitCode=1;}
+}catch(e){results.push({name:'Browser suite infrastructure',passed:false,error:e.stack});console.error(e);}finally{await Promise.all(browsers.map(b=>b.close().catch(()=>{})));server.close();fs.writeFileSync(path.join(out,'results.json'),JSON.stringify({results,errors,passed:results.filter(x=>x.passed).length,failed:results.filter(x=>!x.passed).length},null,2));if(results.some(x=>!x.passed))process.exitCode=1;}
 })();

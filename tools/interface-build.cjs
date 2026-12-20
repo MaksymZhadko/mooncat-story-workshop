@@ -72,6 +72,7 @@ for(const [file,workspace,base] of [['index.html','home','./'],['studio/index.ht
  // Keep the original body tag compatible with the member account bootstrap and standalone tests.
  html=html.replace(/<body([^>]*)>/,(_,attrs)=>'<body'+attrs.replace(/ data-oso-(?:workspace|base)="[^"]*"/g,'')+'>');
  html=html.replace(/name="viewport" content="[^"]*"/,'name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"');
+ if(workspace==='help')html=html.replace("default-src 'none'; style-src 'self';","default-src 'none'; script-src 'self'; style-src 'self';");
  const inline=workspace==='create';
  const style=inline?`<style id="oso-unified-style">${css}</style>`:`<link rel="stylesheet" href="${base}ui/workshop.css?v=unified-1">`;
  const script=inline?`<script id="oso-unified-script" data-oso-workspace="${workspace}" data-oso-base="${base}">${js}</script>`:`<script src="${base}ui/workshop.js?v=unified-1" data-oso-workspace="${workspace}" data-oso-base="${base}"></script>`;
