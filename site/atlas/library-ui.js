@@ -5,7 +5,7 @@ const A=window.AtlasWorldAtlas,L=window.AtlasLoad,W=window.AtlasWorldRules,U=win
 const {card,field,pair,hint,num,bar,refs,select}=U;
 const btn=(a,title,cls='small',attr='')=>'<button type="button" class="'+cls+'" data-library="'+a+'" '+attr+'>'+esc(title)+'</button>';
 const total=A.count*Object.keys(A.groups).length;
-let owner='',filter='',category='beast',area='',page=0,preset,pool;
+let ordering='code',owner='',filter='',category='beast',area='',page=0,preset,pool;
 function setup(){
  if(owner===U.scope())return;
  owner=U.scope();category='beast';area='';page=0;filter='';pool='qi';
@@ -47,7 +47,7 @@ function browse(){
  ${hint('Open a preset to edit a copy. Your campaign changes only when you save a record or confirm an action.')}</div>
  <button data-section="codex">My cards</button></div>
  <div class="wl-categories">${Object.entries(A.groups).map(([k,n])=>btn('browse',n,'','data-group="'+k+'" aria-pressed="'+(k===category)+'"')).join('')}</div>
- <div class="t-grid wl-search">${field('wl-query','Search '+A.groups[category].toLowerCase(),'Name, effect, place or ID',filter,100,'type="search"')}${select('wl-area','Setting',[['','All settings'],...A.themes],area)}</div>
+ <div class="t-grid wl-search">${field('wl-query','Search '+A.groups[category].toLowerCase(),'Name, effect, place or ID',filter,100,'type="search"')}${select('wl-area','Setting',[['','All settings'],...A.themes],area)}${select('wl-order','Sort presets',[['code','Catalog order'],['name','Name A–Z'],['genre','Setting'],['place','Place']],ordering)}</div>
  <div id="wl-list"></div>`,refs(L.index,'Matrix index'));
 }
 function draw(){
@@ -59,6 +59,7 @@ function draw(){
   const search=A.clean([r.name,r.place,r.genre,r.code,describe(category,A.entry(category,r.i))].join(' '));
   return q.every(v=>search.includes(v));
  });
+ if(ordering!=='code')rows.sort((a,b)=>String(a[ordering]||'').localeCompare(String(b[ordering]||''),'en',{numeric:true})||a.name.localeCompare(b.name))
  const size=12,last=Math.max(0,Math.ceil(rows.length/size)-1);page=Math.min(last,Math.max(0,page));
  const start=page*size;
  box.innerHTML=`<div class="t-line wl-pages"><span role="status">${rows.length?((start+1)+'–'+Math.min(start+size,rows.length)+' of '+rows.length):'No matches'}</span>
@@ -121,6 +122,7 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',e=>{
  const id=e.target.id;
+ if(id==='wl-order'){ordering=e.target.value;page=0;draw()}
  if(id==='wl-area'){area=e.target.value;page=0;draw()}
  if(id==='vl-pool'){pool=e.target.value;show()}
  if(['vl-species','vl-vessel'].includes(id)&&e.target.value!=='')use(id.slice(3),Number(e.target.value));

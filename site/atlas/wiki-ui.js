@@ -22,7 +22,7 @@ const emblems=[
  'M2 19l7-13 6 13H2zm10-7 4-7 6 14h-7M6 12l3 1 2-2M14 8l3 2 1-1'
 ];
 const emblem=i=>`<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"><path d="${emblems[i]}"/></svg>`;
-let owner,section,q,k,page,sourceQuery,kind,genre,bookPage,conceptPage,source,selected,setting,draft,note,trail;
+let ordering='rank',owner,section,q,k,page,sourceQuery,kind,genre,bookPage,conceptPage,source,selected,setting,draft,note,trail;
 function reset(){
  owner=U.scope();section='browse';q=k=sourceQuery=genre=source=selected=note='';kind=bookCount?'Book':'Story';page=bookPage=conceptPage=setting=0;
  trail=[];draft=null;
@@ -63,13 +63,15 @@ function articleButton(a){
 }
 function results(){
  if(!k&&!q.trim())return directory();
- const hits=K.find(q,k),subset=hits.slice(page*pageLength,(page+1)*pageLength);
+ const hits=K.find(q,k)
+ if(ordering!=='rank')hits.sort((a,b)=>(ordering==='topic'?K.names[a.k].localeCompare(K.names[b.k]):0)||a.title.localeCompare(b.title,'en',{numeric:true}))
+ const subset=hits.slice(page*pageLength,(page+1)*pageLength);
  return `<div class="t-line"><h2>${esc(K.names[k]||'All topics')} · ${hits.length}</h2>${btn('wk-clear','Clear filters','','t-link')}</div>`+
  (hits.length?`<div class="wk-hits">${subset.map(articleButton).join('')}</div>`+pagination(hits.length,page,'wk-page'):hint('No matching articles. Try a single word, search all topics, or check the book index.'))+
  (q?row(btn('wk-books','Search books & genres for “'+q+'”')):'');
 }
 function browse(){
- return `<div class="wk-search">${field('wk-query','Search the guide','Try mana, poison, shadow or recovery',q)}${select('wk-topic','Topic',[['','All 23 topics'],...Object.entries(K.names)],k)}${refs(K.directory,'Matrix index')}</div>
+ return `<div class="wk-search">${field('wk-query','Search the guide','Try mana, poison, shadow or recovery',q)}${select('wk-topic','Topic',[['','All 23 topics'],...Object.entries(K.names)],k)}${select('wk-order','Sort articles',[['rank','Relevance'],['title','Name A–Z'],['topic','Topic']],ordering)}${refs(K.directory,'Matrix index')}</div>
  <div id="wk-results" class="wk-stack">${results()}</div>`;
 }
 function sourceList(){
@@ -220,6 +222,7 @@ const ui=U.views.wiki={
   if(el.id==='wk-query'){q=el.value;page=0;$('wk-results').innerHTML=results();return}
   if(el.id==='wk-title'){sourceQuery=el.value;bookPage=conceptPage=0;$('wk-source-results').innerHTML=sourceList();return}
   if(type!=='change')return;
+  if(el.id==='wk-order'){ordering=el.value;page=0;$('wk-results').innerHTML=results()}
   if(el.id==='wk-topic'){k=el.value;page=0;$('wk-results').innerHTML=results()}
   if(el.id==='wk-entry'){openArticle(el.value,setting);change()}
   if(el.id==='wk-setting'){const old=note;openArticle(selected,+el.value);note=old;render()}
