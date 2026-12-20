@@ -12,8 +12,84 @@
 @media(max-width:1100px){.record-layout{grid-template-columns:1fr}.record-layout>.panel{position:static}.record-list{grid-template-columns:repeat(2,minmax(0,1fr));max-height:230px}.creator-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:720px){nav{flex-wrap:wrap;overflow:visible}nav>button{flex:1 1 calc(33% - 8px);justify-content:center;white-space:normal;min-height:52px;padding:.5rem}nav>button .num{display:none}.advanced-nav{width:100%;margin:2px 0 0}.advanced-nav>button{display:inline-flex;width:auto}.creator-cards{grid-template-columns:1fr 1fr;gap:10px}.creator-card{padding:16px;min-height:150px}.creator-card strong{font-size:.98rem}.creator-card .hint{font-size:.76rem}.record-list{grid-template-columns:1fr}.packet-preview{min-height:340px}.topbar .tools{gap:6px}.context-bar{padding-top:14px}.record-layout{gap:0}}
 
-</style></head>
-<body><div class="layout"><aside><div class="brand"><div class="brandmark">o</div><div><strong>OSO</strong><small>CREATOR WORKSHOP</small></div></div><nav id="nav" aria-label="Workshop sections"></nav><div class="side-note"><strong>Local by design.</strong><br>No account connection.<br>No generation charges.<br>No original story advanced.<br>Drafts stay separate.<br><br>Creator build<br>12 December 2026.<br><br><a href="sources.html">Settings &amp; sources</a><br></div></aside><div class="main"><header class="topbar"><div><span class="pill good">OFFLINE WORKSPACE</span><p id="storage-status" class="muted" style="margin:8px 0 0">Not saved on this device</p></div><div class="tools"><a href="sources.html" style="color:inherit;padding:10px">Settings &amp; sources</a><button id="portable-save">Download saved app</button><button id="save-device">Save on device</button><button id="export-backup" class="primary">Export private backup</button></div></header><div id="context-bar" class="context-bar"></div><main id="content"></main><footer class="footer">Independent OSO tools. OOC models, billing, account services and automatic memory are not connected. Source records remain evidence, not new canon.</footer></div></div><div id="notice" class="notice" role="status" aria-live="polite"></div>
+</style><!-- mc-style --><style>:root:not([data-theme=light]){
+  --bg:#101116;--ink:#f5f2f5;--muted:#b7b4c2;--line:#373642;
+  --panel:#1a1b23;--panel2:#262631;--accent:#ff95a6;--red:var(--accent);
+  --accentInk:#211018;--deep:#90304b;--radius:14px
+}
+:root:not([data-theme=light]) body{background:var(--bg);color:var(--ink)}
+.mc-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#15151d;color:#fff;border-bottom:1px solid #34343f;padding:8px 24px;font:600 15px/1.4 system-ui}
+.mc-logo,.mc-tabs{display:flex;align-items:center;gap:10px}
+.mc-logo{font-size:19px;letter-spacing:-.04em}
+.mc-logo svg{color:#ff899f}
+.mc-tabs{gap:4px}
+.mc-tabs>*{display:grid;place-items:center;min-height:44px;padding:0 17px;border-radius:10px;color:#c6c4d0;text-decoration:none}
+.mc-tabs a:hover{background:#292834;color:white}
+.mc-tabs [aria-current]{color:#ffadba;background:#442632}
+#mc-panel{overflow:auto;padding:18px 14px}
+#mc-panel>.brand,#mc-panel>.local,#mc-panel>.subtle,.rail>.brand{display:none}
+#mc-panel nav,.rail .nav{margin:0;gap:4px}
+#mc-panel nav button,.rail .nav button{min-height:44px;font-size:14px;white-space:normal;text-align:left;padding:9px 12px;border-radius:10px}
+:root:not([data-theme=light]) :is(#mc-panel,.rail) nav button:is(.active,[aria-current=page],[aria-pressed=true]){background:#412631;color:#ffb6c3;border-color:#643846}
+#mc-panel .storage{padding-top:12px;gap:6px}
+#mc-panel .storage p{font-size:13px}
+#mc-panel[hidden],#mc-menu[hidden]{display:none}
+.mc-start{display:grid;width:100%;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.mc-start a{border:1px solid var(--line);background:linear-gradient(120deg,#24232e,#1a1b23);border-radius:14px;padding:18px;color:var(--muted);text-decoration:none;font-size:14px;line-height:1.5}
+.mc-start b{display:flex;justify-content:space-between;color:var(--ink);font-size:19px;margin-bottom:6px}
+.mc-start span{color:var(--accent)}
+.mc-start a:hover{border-color:var(--accent);background:#33232e}
+.shell:has(#mc-panel) header{gap:16px;margin-bottom:18px}
+.shell:has(#mc-panel) main{width:100%}
+.shell:has(#mc-panel) .actions .button{position:relative;font-size:14px;overflow:hidden}
+.actions .button #import{display:block;position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.actions .button:focus-within{outline:2px solid var(--accent)}
+body:has(#mc-panel nav button[data-view].active:not([data-view=overview])) .mc-start{display:none}
+body>.shell>.rail{overflow:auto}
+body>.shell>.workspace{min-width:0}
+body>.shell>.rail .nav{flex-shrink:0}
+body>main#content{max-width:960px;margin:auto}
+@media(max-width:980px){
+  body>.layout:has(#mc-panel),body>.shell:has(#mc-panel){display:block}
+  #mc-menu{display:block;margin:10px 16px;min-height:44px;font-size:14px}
+  #mc-panel{height:auto;position:static;padding:0 16px 16px;border-right:none}
+  #mc-panel nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible}
+  #mc-panel nav .advanced-nav{grid-column:1/-1}
+  #mc-panel nav button{justify-content:flex-start;overflow-wrap:anywhere}
+  .mc-start{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:720px){
+  .mc-bar{display:block;padding:6px 8px}
+  .mc-logo{justify-content:center;font-size:16px;gap:6px}
+  .mc-logo svg{width:28px;height:28px}
+  .mc-tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;margin-top:4px}
+  .mc-tabs>*{padding:0;font-size:13px}
+  body :is(button,.button,.button-link,select,input:not([type=checkbox],[type=radio],[type=hidden],[type=range])){min-height:44px}
+  body :is(input,textarea,select){font-size:16px;max-width:100%}
+  body :is(header,main,.workspace,.layout,fieldset,.panel,.metric){min-width:0;overflow-wrap:anywhere}
+  body .topbar,body .workspace .top{position:static}
+  .main .topbar .tools a{display:none}
+  .main .topbar .tools{display:grid;grid-template-columns:1fr 1fr;width:100%}
+  .main .topbar .tools .primary{grid-column:1/-1}
+  .mc-start{gap:8px}
+  .mc-start a{padding:12px;font-size:13px}
+  .mc-start b{font-size:16px;margin-bottom:3px}
+  .shell:has(#mc-panel) main{padding:8px 16px 30px}
+  .shell:has(#mc-panel) .actions{gap:6px}
+  .shell:has(#mc-panel) .actions>*{padding:10px;font-size:14px}
+  #content .grid:has(.metric){grid-template-columns:1fr}
+  #content .metric{display:flex;align-items:center;gap:14px;padding:12px;margin:0}
+  #content .grid:has(.metric){margin-bottom:16px}
+}
+@media print{.mc-bar,#mc-menu,.mc-start{display:none!important}}
+.mc-offline .mc-tabs,.mc-offline .topbar .tools a,.mc-offline .side-note a{display:none}
+.mc-offline .mc-bar{justify-content:center}
+@media(max-width:720px){
+  .shell:has(#mc-panel) header h1{margin:0}
+  .shell:has(#mc-panel) .eyebrow{display:none}
+}
+</style><!-- /mc-style --></head>
+<body><!-- mc-bar --><div class="mc-bar" role="banner"><div class="mc-logo"><svg aria-hidden="true" viewBox="0 0 40 40" width="36" height="36" fill="currentColor"><path d="M27 2A18 18 0 1 0 38 25 16 16 0 0 1 27 2"/><path d="M14 28V16l5 4h6l5-4v12q-8 8-16 0M32 3l1.5 4L38 9l-4.5 1.5L32 15l-2-4.5L26 9l4-2Z"/></svg>Moon Cat</div><div class="mc-tabs" role="navigation" aria-label="Workspaces"><a href="../">Home</a><a href="../progress/">Plan</a><span aria-current="page">Create</span><a href="../atlas/">ATLAS</a><a href="../studio/sources.html">Help</a></div></div><button hidden id="mc-menu" aria-expanded="false" aria-controls="mc-panel">☰ Sections</button><!-- /mc-bar --><div class="layout"><aside id="mc-panel"><div class="brand"><div class="brandmark">o</div><div><strong>OSO</strong><small>CREATOR WORKSHOP</small></div></div><nav id="nav" aria-label="Workshop sections"></nav><div class="side-note"><strong>Local by design.</strong><br>No account connection.<br>No generation charges.<br>No original story advanced.<br>Drafts stay separate.<br><br>Creator build<br>12 December 2026.<br><br><a href="sources.html">Settings &amp; sources</a><br></div></aside><div class="main"><header class="topbar"><div><span class="pill good">OFFLINE WORKSPACE</span><p id="storage-status" class="muted" style="margin:8px 0 0">Not saved on this device</p></div><div class="tools"><a class="button-link" href="../progress/">Command center</a><a href="sources.html" style="color:inherit;padding:10px">Settings &amp; sources</a><button id="portable-save">Download saved app</button><button id="save-device">Save on device</button><button id="export-backup" class="primary">Export private backup</button></div></header><div id="context-bar" class="context-bar"></div><main id="content"></main><footer class="footer">Independent OSO tools. OOC models, billing, account services and automatic memory are not connected. Source records remain evidence, not new canon.</footer></div></div><div id="notice" class="notice" role="status" aria-live="polite"></div>
 <script id="seed-data" type="application/json">null</script>
 <script>window.OSO_STORAGE_NAME='oso-creator-v1';</script>
 <script>
@@ -470,7 +546,9 @@ function panel(title,parent=root){const p=el('section',undefined,'panel');add(p,
 function details(title,parent=root){const d=el('details'),inside=el('div',undefined,'inside');add(d,el('summary',title),inside);if(parent)parent.append(d);return inside;}
 const pill=(text,status='')=>el('span',text,'pill '+status);
 function external(url,text){try{const u=new URL(url);if(u.protocol!=='https:')return null;const a=el('a',text);a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';return a;}catch{return null;}}
-function mark(action,detail){dirty=true;$('#storage-status').textContent='Unsaved local changes. Export for durable backup.';if(action)C.audit(data,action,detail);}
+/* OSO_ORGANIZER_REPAIRS_V2 */
+let editRevision=0,deviceWrite=false,deviceSeen=false,deviceLease=null;
+function mark(action,detail){editRevision++;dirty=true;$('#storage-status').textContent='Unsaved local changes. Export for durable backup.';if(action)C.audit(data,action,detail);}
 function field(parent,label,value='',type='text',options={}){
  const wrap=el('label',undefined,'field'+(options.wide?' wide':'')),span=el('span',label);
  const input=el(type==='textarea'?'textarea':type==='select'?'select':'input');
@@ -506,7 +584,7 @@ function contextBar(){const p=$('#context-bar');p.replaceChildren();if(!data.stu
  const branches=data.studio.branches.filter(b=>b.draftId===d?.id);const b=field(p,'Isolated work branch',selectBranch()?.id||'','select',{options:[['','No active branch'],...branches.map(b=>[b.id,b.name])]});
  b.onchange=()=>{data.studio.selectedBranchId=b.value;mark();render();};
 }
-function go(name){view=name;render();window.scrollTo(0,0);}
+function go(name){if(!Object.hasOwn(views,name))throw Error('Unknown workshop section.');view=name;if(/^https?:$/.test(location.protocol))history.replaceState(null,'','#'+name);render();window.scrollTo(0,0);}
 function render(){applyAppearance();const nav=$('#nav');nav.replaceChildren();let advanced;
  pages.forEach(([name,title],n)=>{if(n===6){advanced=el('details',undefined,'advanced-nav');advanced.open=['overview','library','creator','intros','stats','media','keywords','endings','play','memory','audit','transfer','settings'].includes(view);advanced.append(el('summary','Studio tools'));nav.append(advanced);}const b=btn('',()=>go(name));add(b,el('span',String((n<6?n:n-6)+1).padStart(2,'0'),'num'),el('span',title));const current=view===name||(name==='worlds'&&['locations','factions'].includes(view))||(name==='actors'&&view==='relationships');b.setAttribute('aria-current',current?'page':'false');(n<6?nav:advanced).append(b);});contextBar();root.replaceChildren();views[view]();} 
 function overview(){heading('One workshop. Clear boundaries.','Build settings, preserve evidence, and test one branch at a time. This is a working local companion, not an OOC backend clone.');
@@ -623,8 +701,20 @@ function auditView(){heading('Evidence first. Repairs second.','Imported finding
  const log=details('Studio audit log · '+data.studio.auditLog.length);log.append(el('pre',JSON.stringify(data.studio.auditLog.slice(-100),null,2)));
 }
 async function database(){return await new Promise((resolve,reject)=>{if(!window.indexedDB)return reject(Error('IndexedDB is not available. Export JSON instead.'));const req=indexedDB.open(window.OSO_STORAGE_NAME||'oso-studio-v1',1);req.onupgradeneeded=()=>req.result.createObjectStore('workspace');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||Error('Device storage could not open.'));});}
-async function saveDevice(){C.validateSource(data);const db=await database();const snapshot=C.copy(data);try{await new Promise((res,rej)=>{const tx=db.transaction('workspace','readwrite');tx.objectStore('workspace').put(snapshot,'current');tx.oncomplete=res;tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error||Error('Device save aborted.'));});dirty=false;$('#storage-status').textContent='Saved on this device · '+new Date().toLocaleTimeString();tell('Device save complete. Export JSON too: browser storage is not encrypted or a durable backup.');}finally{db.close();}}
-async function loadDevice(){const db=await database();let saved;try{saved=await new Promise((res,rej)=>{const r=db.transaction('workspace','readonly').objectStore('workspace').get('current');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}finally{db.close();}if(!saved)throw Error('No saved workspace in this browser profile.');const imported=C.hydrate(saved);if(!confirm('Replace the in-memory workspace with the device save? A backup of the current workspace will be exported first.'))return;backup();data=imported;dirty=false;render();$('#storage-status').textContent='Loaded device save. Original source app storage was not changed.';}
+async function saveDevice(){
+ if(deviceWrite)throw Error('A device save is already running.');
+ C.validateSource(data);const snapshot=C.copy(data),revision=editRevision;deviceWrite=true;let db;
+ try{db=await database();const previous=await new Promise((resolve,reject)=>{const r=db.transaction('workspace','readonly').objectStore('workspace').get('current');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
+ const before=previous===undefined?null:JSON.stringify(previous);
+ if(!deviceSeen&&before!==null){if(!confirm('A Creator device save already exists. Replace it with this workspace? Its previous contents will be exported first. Cancel to use Load device save instead.'))return;download('oso-previous-device-save.json',previous);}
+ if(deviceSeen&&before!==deviceLease)throw Error('Another tab changed the Creator device save. Export your work and reload before overwriting.');
+ await new Promise((resolve,reject)=>{const tx=db.transaction('workspace','readwrite'),store=tx.objectStore('workspace'),r=store.get('current');let conflict=false;r.onsuccess=()=>{const current=r.result===undefined?null:JSON.stringify(r.result);if(current!==before){conflict=true;tx.abort();return;}store.put(snapshot,'current');};tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||Error('Device save failed.'));tx.onabort=()=>reject(Error(conflict?'Concurrent Creator save detected. Export and reconcile.':'Device save aborted.'));});
+ deviceSeen=true;deviceLease=JSON.stringify(snapshot);dirty=editRevision!==revision;
+ $('#storage-status').textContent=dirty?'A snapshot was saved; newer edits still need saving.':'Saved on this device. This Creator save is not encrypted.';
+ tell('Creator snapshot saved. Use Command center to encrypt an exported JSON backup.');
+ }finally{deviceWrite=false;db?.close();}
+}
+async function loadDevice(){if(deviceWrite)throw Error('Wait for the current save to finish.');const db=await database();let saved;try{saved=await new Promise((res,rej)=>{const r=db.transaction('workspace','readonly').objectStore('workspace').get('current');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}finally{db.close();}if(!saved)throw Error('No saved workspace in this browser profile.');const imported=C.hydrate(saved);if(!confirm('Replace the in-memory workspace with the device save? A backup of the current workspace will be exported first.'))return;backup();data=imported;deviceSeen=true;deviceLease=JSON.stringify(saved);editRevision++;dirty=false;render();$('#storage-status').textContent='Loaded device save. Original source app storage was not changed.';}
 function transfer(){heading('Make the backup boring. Keep the story interesting.','Private exports contain the whole workspace. Public exports use a strict allowlist. Neither action uploads or publishes anything.');
  const p=panel('Private workspace transfer');add(p,el('p','Compatible with your saved schemaVersion 1 workshop JSON, including the original .txt JSON file. Studio fields are an extension; this is not an official OOC import format.','hint'),add(el('div',undefined,'toolbar'),btn('Export complete private backup',backup,'primary'),btn('Save on this device',saveDevice),btn('Load device save',loadDevice)));
  const file=field(p,'Import workshop JSON or JSON text file','','file',{accept:'.json,.txt,application/json,text/plain'});p.append(btn('Validate and import selected file',async()=>{const f=file.files?.[0];if(!f)throw Error('Choose a workshop file.');if(f.size>25*1024*1024&&!confirm('This is a large backup. Reading it may use substantial device memory. Continue?'))return;const loaded=C.hydrate(JSON.parse(await f.text()));if(!confirm('Import '+loaded.sessions.length+' source sessions? Current workspace will be backed up before replacement.'))return;backup();data=loaded;mark('import-workspace',{name:f.name});render();tell('Imported. Nothing was sent to OOC or GitHub.');}));
@@ -758,7 +848,33 @@ $('#save-device').onclick=safe(saveDevice);$('#export-backup').onclick=safe(back
 document.querySelectorAll('a[href="sources.html"]').forEach(a=>{a.href='#settings';a.textContent='Settings & references';a.onclick=e=>{e.preventDefault();go('settings');};});
 $('#portable-save')?.addEventListener('click',safe(portableCreator));
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
+const requestedView=location.hash.slice(1)||new URLSearchParams(location.search).get('view');if(Object.hasOwn(views,requestedView))view=requestedView;
 render();
 })();
 
-</script><div style="padding:12px;text-align:center"><a href="../progress/">Private story progress · 10 stories</a></div></body></html>
+</script><div style="padding:12px;text-align:center"><a href="../progress/">Command center · Stories, prompts &amp; bot roles</a></div><!-- mc-script --><script>(()=>{
+  if(location.protocol==="file:"&&document.getElementById("portable-save"))document.body.classList.add("mc-offline");
+  const menu=document.getElementById('mc-menu'), panel=document.getElementById('mc-panel');
+  const small=matchMedia('(max-width: 980px)');
+  function toggle(open){
+    menu.hidden=!small.matches;
+    panel.hidden=small.matches&&!open;
+    menu.setAttribute('aria-expanded',String(!panel.hidden));
+    menu.textContent=open?'× Close menu':'☰ Sections'+(panel.querySelector('#save')?' & saves':'');
+  }
+  menu.onclick=()=>toggle(panel.hidden);
+  small.addEventListener('change',()=>toggle(false));
+  panel.addEventListener('click',e=>{
+    if(!small.matches||!e.composedPath().some(n=>n.tagName==='NAV')||!e.target.closest('button'))return;
+    toggle(false);
+    menu.focus({preventScroll:true});
+    window.scrollTo(0,0);
+  });
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&small.matches&&!panel.hidden&&!document.querySelector('dialog[open]')){
+      toggle(false); menu.focus();
+    }
+  });
+  toggle(false);
+})();
+</script><!-- /mc-script --></body></html>

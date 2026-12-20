@@ -1,0 +1,76 @@
+:root:not([data-theme=light]){
+  --bg:#101116;--ink:#f5f2f5;--muted:#b7b4c2;--line:#373642;
+  --panel:#1a1b23;--panel2:#262631;--accent:#ff95a6;--red:var(--accent);
+  --accentInk:#211018;--deep:#90304b;--radius:14px
+}
+:root:not([data-theme=light]) body{background:var(--bg);color:var(--ink)}
+.mc-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#15151d;color:#fff;border-bottom:1px solid #34343f;padding:8px 24px;font:600 15px/1.4 system-ui}
+.mc-logo,.mc-tabs{display:flex;align-items:center;gap:10px}
+.mc-logo{font-size:19px;letter-spacing:-.04em}
+.mc-logo svg{color:#ff899f}
+.mc-tabs{gap:4px}
+.mc-tabs>*{display:grid;place-items:center;min-height:44px;padding:0 17px;border-radius:10px;color:#c6c4d0;text-decoration:none}
+.mc-tabs a:hover{background:#292834;color:white}
+.mc-tabs [aria-current]{color:#ffadba;background:#442632}
+#mc-panel{overflow:auto;padding:18px 14px}
+#mc-panel>.brand,#mc-panel>.local,#mc-panel>.subtle,.rail>.brand{display:none}
+#mc-panel nav,.rail .nav{margin:0;gap:4px}
+#mc-panel nav button,.rail .nav button{min-height:44px;font-size:14px;white-space:normal;text-align:left;padding:9px 12px;border-radius:10px}
+:root:not([data-theme=light]) :is(#mc-panel,.rail) nav button:is(.active,[aria-current=page],[aria-pressed=true]){background:#412631;color:#ffb6c3;border-color:#643846}
+#mc-panel .storage{padding-top:12px;gap:6px}
+#mc-panel .storage p{font-size:13px}
+#mc-panel[hidden],#mc-menu[hidden]{display:none}
+.mc-start{display:grid;width:100%;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.mc-start a{border:1px solid var(--line);background:linear-gradient(120deg,#24232e,#1a1b23);border-radius:14px;padding:18px;color:var(--muted);text-decoration:none;font-size:14px;line-height:1.5}
+.mc-start b{display:flex;justify-content:space-between;color:var(--ink);font-size:19px;margin-bottom:6px}
+.mc-start span{color:var(--accent)}
+.mc-start a:hover{border-color:var(--accent);background:#33232e}
+.shell:has(#mc-panel) header{gap:16px;margin-bottom:18px}
+.shell:has(#mc-panel) main{width:100%}
+.shell:has(#mc-panel) .actions .button{position:relative;font-size:14px;overflow:hidden}
+.actions .button #import{display:block;position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.actions .button:focus-within{outline:2px solid var(--accent)}
+body:has(#mc-panel nav button[data-view].active:not([data-view=overview])) .mc-start{display:none}
+body>.shell>.rail{overflow:auto}
+body>.shell>.workspace{min-width:0}
+body>.shell>.rail .nav{flex-shrink:0}
+body>main#content{max-width:960px;margin:auto}
+@media(max-width:980px){
+  body>.layout:has(#mc-panel),body>.shell:has(#mc-panel){display:block}
+  #mc-menu{display:block;margin:10px 16px;min-height:44px;font-size:14px}
+  #mc-panel{height:auto;position:static;padding:0 16px 16px;border-right:none}
+  #mc-panel nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible}
+  #mc-panel nav .advanced-nav{grid-column:1/-1}
+  #mc-panel nav button{justify-content:flex-start;overflow-wrap:anywhere}
+  .mc-start{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:720px){
+  .mc-bar{display:block;padding:6px 8px}
+  .mc-logo{justify-content:center;font-size:16px;gap:6px}
+  .mc-logo svg{width:28px;height:28px}
+  .mc-tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;margin-top:4px}
+  .mc-tabs>*{padding:0;font-size:13px}
+  body :is(button,.button,.button-link,select,input:not([type=checkbox],[type=radio],[type=hidden],[type=range])){min-height:44px}
+  body :is(input,textarea,select){font-size:16px;max-width:100%}
+  body :is(header,main,.workspace,.layout,fieldset,.panel,.metric){min-width:0;overflow-wrap:anywhere}
+  body .topbar,body .workspace .top{position:static}
+  .main .topbar .tools a{display:none}
+  .main .topbar .tools{display:grid;grid-template-columns:1fr 1fr;width:100%}
+  .main .topbar .tools .primary{grid-column:1/-1}
+  .mc-start{gap:8px}
+  .mc-start a{padding:12px;font-size:13px}
+  .mc-start b{font-size:16px;margin-bottom:3px}
+  .shell:has(#mc-panel) main{padding:8px 16px 30px}
+  .shell:has(#mc-panel) .actions{gap:6px}
+  .shell:has(#mc-panel) .actions>*{padding:10px;font-size:14px}
+  #content .grid:has(.metric){grid-template-columns:1fr}
+  #content .metric{display:flex;align-items:center;gap:14px;padding:12px;margin:0}
+  #content .grid:has(.metric){margin-bottom:16px}
+}
+@media print{.mc-bar,#mc-menu,.mc-start{display:none!important}}
+.mc-offline .mc-tabs,.mc-offline .topbar .tools a,.mc-offline .side-note a{display:none}
+.mc-offline .mc-bar{justify-content:center}
+@media(max-width:720px){
+  .shell:has(#mc-panel) header h1{margin:0}
+  .shell:has(#mc-panel) .eyebrow{display:none}
+}

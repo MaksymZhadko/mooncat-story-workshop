@@ -38,3 +38,4 @@ fs.writeFileSync(home,index);
 fs.writeFileSync(path.join(root,'site/.nojekyll'),'');
 fs.writeFileSync(path.join(root,'site/release.json'),JSON.stringify({release:'organizer-2.0',commit:process.env.GITHUB_SHA||'local-build',privateDataBundled:false,aiConnected:false,automaticDriveSync:false},null,2)+'\n');
 console.log('Organizer navigation, guarded Creator saves and section routing built.');
+require('./interface.cjs');

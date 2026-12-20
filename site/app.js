@@ -2,7 +2,7 @@
  'use strict';
  const C=StoryCore,$=s=>document.querySelector(s);let data=C.empty(),view='overview',selected='',dirty=false,projectFilter='all',activeItem='',titleQuery='';
  const key='mooncat-story-workshop-v1';
- const labels={projects:'Your titles. Your next move.',overview:'Make the next chapter hold.',sync:'OOC browser checkpoints',sessions:'Sessions & memories',issues:'Find the break. Keep the evidence.',state:'Canon & resources',tests:'Test the story before release.',release:'Release only what you approve.'};
+ const labels={projects:'Projects & titles',overview:'Story overview',sync:'OOC browser checkpoints',sessions:'Sessions & memories',issues:'Continuity findings',state:'Canon & resources',tests:'Test drive',release:'Release desk'};
  function el(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;}
  function button(text,fn,cls){const b=el('button',text,cls);b.type='button';b.onclick=fn;return b;}
  function add(parent,...items){for(const x of items)if(x)parent.append(x);return parent;}
