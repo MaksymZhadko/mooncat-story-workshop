@@ -5,11 +5,13 @@ const base=path.resolve(__dirname,'../site/atlas');
 function bundle(matrix,library){
  const file=name=>fs.readFileSync(path.join(base,name),'utf8');
  const safe=x=>JSON.stringify(x).replaceAll('<','\\u003c');
- const html=file('index.html').replaceAll('.js?v=313','.js').replace('ATLAS 7 | Story Studio','ATLAS 3.13 | Crossroads • Member edition')
+ const html=file('index.html').replace(/\.js\?v=\d+(?=")/g,'.js').replace('ATLAS 7 | Story Studio','ATLAS 3.13 | Crossroads • Member edition')
   .replace('content="no-referrer"','content="same-origin"')
   .replace(/<link rel="stylesheet" href="\.\/([\w.-]+)">/g,(_,name)=>'<style>'+file(name)+'</style>')
   .replace('id="rules-data" type="application/json">null',()=>'id="rules-data" type="application/json">'+safe(matrix))
   .replace(/<script src="\.\/([\w.-]+)"><\/script>/g,(_,name)=>{
+   // The Worker adds these once, after the account bootstrap.
+   if(['theatre.js','audience.js','eclipse.js'].includes(name))return '';
    const src=name==='library.js'&&library?'window.CrossroadsLibrary='+safe(library)+';':file(name);
    if(/<\/script/i.test(src))throw Error('Unsafe script content in '+name);
    return '<script>\n'+src+'\n</script>';
@@ -34,3 +36,4 @@ if(require.main===module){
  if(output.length>1900000)throw Error('Member bundle exceeds the release storage budget');
  process.stdout.write(output);
 }
+
