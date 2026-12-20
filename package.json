@@ -1,1 +1,1 @@
-{"name":"sin-story-workshop","version":"2.0.0","private":true,"scripts":{"build":"node tools/build.cjs","pretest":"npm run build","test":"node --test tests/*.test.cjs","check":"node tools/check.cjs"}}
+{"name":"sin-story-workshop","version":"2.0.0","private":true,"scripts":{"build":"node tools/build.cjs && node tools/interface-build.cjs","pretest":"npm run build","test":"node --test tests/*.test.cjs","check":"node tools/check.cjs","test:ui":"node tools/ui-smoke.cjs"}}

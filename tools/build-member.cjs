@@ -5,7 +5,8 @@ const base=path.resolve(__dirname,'../site/atlas');
 function bundle(matrix,library){
  const file=name=>fs.readFileSync(path.join(base,name),'utf8');
  const safe=x=>JSON.stringify(x).replaceAll('<','\\u003c');
- const html=file('index.html').replace(/\.js\?v=\d+(?=")/g,'.js').replace('ATLAS 7 | Story Studio','ATLAS 3.13 | Crossroads • Member edition')
+ // Public multi-workspace navigation is not deployed to the separately authenticated member origin.
+ const html=file('index.html').replace(/<!-- OSO_UNIFIED_STYLE_START -->[\s\S]*?<!-- OSO_UNIFIED_STYLE_END -->/g,'').replace(/<!-- OSO_UNIFIED_SCRIPT_START -->[\s\S]*?<!-- OSO_UNIFIED_SCRIPT_END -->/g,'').replace(/\.js\?v=\d+(?=")/g,'.js').replace('ATLAS 7 | Story Studio','ATLAS 3.13 | Crossroads • Member edition')
   .replace('content="no-referrer"','content="same-origin"')
   .replace(/<link rel="stylesheet" href="\.\/([\w.-]+)">/g,(_,name)=>'<style>'+file(name)+'</style>')
   .replace('id="rules-data" type="application/json">null',()=>'id="rules-data" type="application/json">'+safe(matrix))
@@ -19,7 +20,6 @@ function bundle(matrix,library){
  if(!html.includes('window.AtlasCloud=')||html.includes('src="./')||!html.includes('id="patch-data" type="application/json">null'))throw Error('Unexpected member shell');
  return html;
 }
-// The member account download and the in-app reference ship together.
 function fullMatrix(matrix){
  const C=require('../site/atlas/core.js'),W=require('../site/atlas/world-rules.js'),M=require('../site/atlas/turn-matrix.js');
  const L=require('../site/atlas/load-matrix.js'),S=require('../site/atlas/social.js');
@@ -36,4 +36,3 @@ if(require.main===module){
  if(output.length>1900000)throw Error('Member bundle exceeds the release storage budget');
  process.stdout.write(output);
 }
-

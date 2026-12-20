@@ -1,0 +1,39 @@
+name: Unified interface browser checks
+on:
+  push:
+    branches: [main, ui/unified-2026-12-19]
+    paths: ['site/**', 'tools/**', 'tests/**', 'package.json', '.github/workflows/interface.yml']
+  pull_request:
+    paths: ['site/**', 'tools/**', 'tests/**', 'package.json', '.github/workflows/interface.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm test
+        id: unit
+        continue-on-error: true
+      - run: npm run check
+      - run: npm install --no-save --package-lock=false playwright@1.56.1
+      - run: npx playwright install --with-deps chromium webkit
+      - run: node tools/ui-smoke.cjs
+      - run: test '${{ steps.unit.outcome }}' = 'success'
+        if: always()
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unified-interface-results
+          path: ui-results
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: unified-interface-preview
+          path: site
+          retention-days: 7
