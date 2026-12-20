@@ -1,0 +1,27 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ATLAS · Public Shelf and account</title><style>:root{color-scheme:dark}body{margin:0;background:linear-gradient(140deg,#1b354b,#0b1320 70%);min-height:100vh}button{padding:12px 14px;border:1px solid #427479;border-radius:7px;background:#172732;color:#99e1d5;font:inherit;margin:6px 10px 6px 0;cursor:pointer}a{text-underline-offset:4px}a:focus-visible,button:focus-visible{outline:3px solid #f6cc8a}</style></head><body><section id="reader-gate" style="width:min(88%,640px);margin:10vh auto;color:#f8eddb;font:16px/1.6 system-ui"><small style="color:#efce94">ATLAS &nbsp; / &nbsp; CROSSROADS</small><h1 style="font:normal 44px/1.1 Georgia">The studio has moved</h1><p>Read the public Shelf freely. Sign in to open private campaigns, the Wiki and the Matrix.</p><div id="local-info" hidden><p>This browser has data from the previous workshop. Download a private copy before switching. Your old files stay on this device. For campaigns, open My campaigns and import your backup in the new studio.</p><div id="local-files"></div></div><p id="storage-notice"></p><p><a class="primary" id="continue-atlas" style="display:inline-block;background:#efce94;color:#0b1d31;padding:12px 20px;border-radius:8px" href="https://atlas-crossroads.diperegames.workers.dev/shelf">Continue to ATLAS →</a></p><a style="color:#9edccd" href="https://atlas-crossroads.diperegames.workers.dev/shelf">Public Shelf</a> &nbsp; <a style="color:#9edccd" href="https://atlas-crossroads.diperegames.workers.dev/play#library">My campaigns</a></section>
+<script>(function migrate(){
+'use strict';
+const target='https://atlas-crossroads.diperegames.workers.dev';
+const routes=['play','author','wiki','settings','shelf','ooc','publish','lab','library','social','session','sources','patches','world','rules','ensemble','progression','energy','discover','access','memories','bell'];
+const request=location.hash.slice(1);
+const url=!request||request==='shelf'||!routes.includes(request)?target+'/shelf':target+'/play#'+request;
+document.getElementById('continue-atlas').href=url;
+let local=false;
+try{
+ for(const [key,filename,title] of [['atlas.studio.v3','ATLAS-campaigns.json','Download campaigns'],['atlas.studio.rules.v3','ATLAS-rules.json','Download local rules']]){
+  const raw=localStorage.getItem(key);
+  if(!raw)continue;
+  if(key==='atlas.studio.v3'){try{const data=JSON.parse(raw);if(data?.campaigns?.length===0&&!data.revision)continue}catch{}}
+  local=true;
+  const a=document.createElement('button');a.type='button';a.textContent=title;
+  a.addEventListener('click',()=>{
+    const link=document.createElement('a');
+    link.download=filename;link.href=URL.createObjectURL(new Blob([raw],{type:'application/json'}));
+    link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+  });
+  document.getElementById('local-files').append(a)
+ }
+}catch{document.getElementById('storage-notice').textContent='This browser blocked local storage. Existing saves remain on the original device.'}
+if(local){document.getElementById('local-info').hidden=false;}
+else location.replace(url);
+})();</script></body></html>
