@@ -106,6 +106,12 @@ if(typeof module!=='undefined'&&module.exports){module.exports=api;return}
 root.AtlasPublish=api;
 if(typeof document==='undefined')return;
 const tabs=new Map();
+api.fromShelf=d=>{
+ if(!branch())throw Error('Select a campaign timeline first, or use Prepare OOC text.');
+ const t=session();
+ if(t.dirty||branch().publication)throw Error('This timeline has a draft. Use an empty timeline or export the text packet.');
+ packet(d);t.d=structuredClone(d);t.dirty=true;t.step=0;closeDialog();go('publish');
+};
 function session(){
  const b=branch(),key=[root.AtlasCloud?.login||'local',campaign().id,b.id].join('/');
  const stored=JSON.stringify(b.publication||null);

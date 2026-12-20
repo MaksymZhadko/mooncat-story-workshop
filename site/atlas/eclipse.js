@@ -375,8 +375,8 @@ function shelf(){
  const body=['<p>'+esc(s.opening.narration)+'</p>','<h2>'+esc(s.world.region)+'</h2><p>'+esc(s.world.primer)+'</p><small>'+esc(s.world.location)+'</small>',[s.hero,...s.companions].map(x=>'<h2>'+esc(x.name)+'</h2><p>'+esc(x.role||x.archetype)+' · '+esc(x.goal||x.weapon)+'</p>').join(''),s.factions.map(x=>'<h2>'+esc(x)+'</h2>').join('')+'<p>'+esc(s.rules.tableRule)+'</p>','<h2>'+esc(s.material.name)+'</h2><p>'+esc(s.material.affinity)+' · '+esc(s.material.use)+'</p><h2>'+esc(s.plant.name)+'</h2><p>'+esc(s.plant.role)+'</p>'][chapter];
  return hero(s.genre,s.title,s.pitch,'<button data-shelf="back">← All stories</button><button data-shelf="play" class="primary">Try this story</button>',current)+'<div class="shelfTabs">'+['Opening','World','Cast','Factions','Field guide'].map((n,i)=>'<button data-shelf="chapter" data-index="'+i+'" aria-pressed="'+(i===chapter)+'">'+n+'</button>').join('')+'</div><section class="lore15">'+body+'</section>';
  }
- const genres=new Set(['Dark fantasy',...books().map(x=>x.genre)]);
- return '<div class="shelf19"><div class="lunarBar"><div><div class="eyebrow">03 / Publisher</div><h1>The Moon Shelf</h1></div><div class="toolbar">'+goButton('publish','Prepare for OOC',true)+goButton('author','Author desk')+'</div></div><div id="preview19"></div>'+
+ const genres=new Set(['Murim','Dark fantasy',...books().map(x=>x.genre)]);
+ return '<div class="shelf19"><div class="lunarBar"><div><div class="eyebrow">03 / Publisher</div><h1>The Moon Shelf</h1></div><div class="toolbar">'+window.MoonPress.btn('new','New shelf book')+window.MoonPress.btn('tools','GM & matrix')+goButton('publish','Prepare for OOC',true)+goButton('author','Author desk')+'</div></div><div id="preview19"></div>'+
  '<div class="lunarBar"><h2>Story collection</h2><input id="story-search" aria-label="Search shelf" placeholder="Search title, hero or world" type="search" value="'+esc(term)+'"><select aria-label="Filter shelf" id="story-genre"><option value="">All genres</option>'+Array.from(genres).map(g=>'<option '+(g===genre?'selected':'')+'>'+esc(g)+'</option>').join('')+'</select></div><div id="book-grid" class="case19"></div></div>';
 }
 function fillBooks(){
@@ -386,7 +386,7 @@ function fillBooks(){
  const featured=(!genre||genre==='Dark fantasy')&&'lest play my love astraing dark fantasy virelle noct alphas dione mira venn renn'.includes(q)?
  '<section class="feature19"><div class="display19"><i aria-hidden="true">☽　 I　 ☾</i><i aria-hidden="true">✦　 II　 ✦</i><i aria-hidden="true">☽　 III　 ☾</i><a class="binding19" href="'+url+'"'+attrs+'><strong>Lest Play<br>My love</strong></a></div><article><div class="gilt19">Featured · Astraing</div><h2>Lest Play My love</h2><p>My shadow landed first. Now a city above the clouds is living on borrowed hours.</p><div class="links19"><button class="primary" data-action="go" data-id="ensemble">Direct cast</button><a class="primary" href="'+url+'"'+attrs+'>Open book ↗</a><a href="'+url+'#Scenes"'+attrs+'>56 scenes ↗</a><a href="'+url+'#bell"'+attrs+'>18+ book ↗</a><button data-action="go" data-id="bell">18+ GM</button><a href="'+url+'#cast"'+attrs+'>Cast ↗</a></div></article></section>':'';
  const collection=books().map((s,i)=>(genre&&s.genre!==genre||![s.title,s.genre,s.world.region,s.hero.name,...s.companions.map(x=>x.name)].join(' ').toLowerCase().includes(q))?'':'<button class="book15 binding19" data-shelf="read" data-index="'+i+'">'+image(i)+'<span><small>'+String(i+1).padStart(2,'0')+' / '+esc(s.genre)+'</small>'+esc(s.title)+'</span></button>').join('');
- $('book-grid').innerHTML=featured+(collection?'<div class="stack15">'+collection+'</div>':'')||'<p class="empty19">No matches. Clear the search or choose another genre.</p>';
+ $('book-grid').innerHTML=window.MoonPress.shelf(q,genre)+featured+(collection?'<div class="stack15">'+collection+'</div>':'')||'<p class="empty19">No matches. Clear the search or choose another genre.</p>';
  };
  $('story-search').oninput=e=>{term=e.target.value;draw()};$('story-genre').onchange=e=>{genre=e.target.value;draw()};draw();
 }
@@ -580,6 +580,7 @@ const paint=()=>{
  if(route==='publish'){
  const intro=$('main').querySelector('#op-editor h1');if(intro)intro.insertAdjacentHTML('beforebegin','<div class="toolbar">'+goButton('shelf','← Publisher shelf')+'</div>');
  }
+ if(['author','publish','rules'].includes(route))$('main').insertAdjacentHTML('afterbegin','<div class="toolbar">'+goButton('shelf','Book shelf')+window.MoonPress.btn('tools','Book builder & GM')+'</div>');
  controls();showFlags();sceneCast();memberBell();
 };
 render=function(){prior();paint()};

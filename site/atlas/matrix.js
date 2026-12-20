@@ -264,5 +264,20 @@ const ui=views.rules={section:'reference',mount(){if(this.section==='reference')
    localStorage.removeItem(RULEKEY);rules=builtInMatrix;reset();render();
   }
  }};
+window.moonMatrix=function(rows){
+ const first=Object.keys(rows)[0];
+ if(Object.keys(rows).some(n=>!studioSheets[n])){
+ if(book?.size)throw Error('Export and reset your what-if edits before adding a volume.');
+ for(const [name,table] of Object.entries(rows)){
+ if(Object.hasOwn(rules,name))throw Error('This sheet name is already used in the imported workbook.');
+ aliases[name]=name.startsWith('KB ')?'Kurobane':'GM playbook';
+ studioSheets[name]=table.map(row=>row.map(v=>typeof v==='string'&&/^=(MAX|[A-Z][0-9]|\()/.test(v)?{v:null,f:v}:{v:v??'',f:''}));
+ }
+ const initialBook=Calc.book(studioSheets);
+ for(const name of Object.keys(rows))studioSheets[name].forEach((r,i)=>r.forEach((c,j)=>{if(c.f)c.v=initialBook.get(name,i,j)}));
+ data=null;
+ }
+ closeDialog();open(first);
+};
 window.rulesView=view;
 })();
