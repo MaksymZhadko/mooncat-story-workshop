@@ -9,7 +9,7 @@ permissions:
   contents: read
 jobs:
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -17,10 +17,14 @@ jobs:
         with:
           node-version: '22'
       - run: npm test
+        id: unit
+        continue-on-error: true
       - run: npm run check
       - run: npm install --no-save --package-lock=false playwright@1.56.1
       - run: npx playwright install --with-deps chromium webkit
       - run: node tools/ui-smoke.cjs
+      - run: test '${{ steps.unit.outcome }}' = 'success'
+        if: always()
       - uses: actions/upload-artifact@v4
         if: always()
         with:

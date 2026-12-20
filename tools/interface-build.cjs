@@ -69,11 +69,12 @@ for(const [file,workspace,base] of [['index.html','home','./'],['studio/index.ht
  let html=read(file);
  html=html.replace(/<!-- OSO_UNIFIED_STYLE_START -->[\s\S]*?<!-- OSO_UNIFIED_STYLE_END -->/g,'');
  html=html.replace(/<!-- OSO_UNIFIED_SCRIPT_START -->[\s\S]*?<!-- OSO_UNIFIED_SCRIPT_END -->/g,'');
- html=html.replace(/<body([^>]*)>/,(_,attrs)=>'<body'+attrs.replace(/ data-oso-(?:workspace|base)="[^"]*"/g,'')+` data-oso-workspace="${workspace}" data-oso-base="${base}">`);
+ // Keep the original body tag compatible with the member account bootstrap and standalone tests.
+ html=html.replace(/<body([^>]*)>/,(_,attrs)=>'<body'+attrs.replace(/ data-oso-(?:workspace|base)="[^"]*"/g,'')+'>');
  html=html.replace(/name="viewport" content="[^"]*"/,'name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"');
  const inline=workspace==='create';
  const style=inline?`<style id="oso-unified-style">${css}</style>`:`<link rel="stylesheet" href="${base}ui/workshop.css?v=unified-1">`;
- const script=inline?`<script id="oso-unified-script">${js}</script>`:`<script src="${base}ui/workshop.js?v=unified-1"></script>`;
+ const script=inline?`<script id="oso-unified-script" data-oso-workspace="${workspace}" data-oso-base="${base}">${js}</script>`:`<script src="${base}ui/workshop.js?v=unified-1" data-oso-workspace="${workspace}" data-oso-base="${base}"></script>`;
  html=html.replace('</head>',`<!-- OSO_UNIFIED_STYLE_START -->${style}<!-- OSO_UNIFIED_STYLE_END --></head>`);
  html=html.replace('</body>',`<!-- OSO_UNIFIED_SCRIPT_START -->${script}<!-- OSO_UNIFIED_SCRIPT_END --></body>`);
  write(file,html);

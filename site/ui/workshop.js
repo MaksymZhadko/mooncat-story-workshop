@@ -1,6 +1,7 @@
 /* Mooncat Unified 1.0. Presentation and explicit navigation only; no save migration. */
 (()=>{'use strict';
- const body=document.body,workspace=body.dataset.osoWorkspace||'home';
+ const body=document.body,config=document.currentScript?.dataset||body.dataset,workspace=config.osoWorkspace||'home';
+ body.dataset.osoWorkspace=workspace;body.dataset.osoBase=config.osoBase||'./';
  const publicBase='https://maksymzhadko.github.io/mooncat-story-workshop/';
  const base=/^https?:$/.test(location.protocol)?new URL(body.dataset.osoBase||'./',location.href):new URL(publicBase);
  const url=path=>new URL(path,base).href;
@@ -11,7 +12,7 @@
  const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
  const chrome=n=>{n.dataset.osoChrome='';return n;};
  const link=(label,path,cls)=>{const a=el('a',label,cls);a.href=url(path);return a;};
- const button=(label,fn,cls)=>{const b=el('button',label,cls);b.type='button';b.addEventListener('click',fn);return b;};
+ const button=(label,fn,cls)=>{const b=el('button',label,cls);b.type='button';b.addEventListener('click',e=>{b.focus();fn(e);});return b;};
  const destinations=[['home','Home','', '⌂'],['create','Create','studio/','✎'],['play','Play & test','atlas/','▷'],['organize','Organize','progress/','▦'],['help','Help','studio/sources.html','?']];
  const tools=[
  ['Story builder','Create','studio/#build'],['Actors & relationships','Create','studio/#actors'],['Worlds, locations & factions','Create','studio/#worlds'],['Lore book','Create','studio/#lore'],['Scenes & chapters','Create','studio/#scenes'],['Compile & export','Create','studio/#compile'],['Source sessions & project chats','Create','studio/#library'],['Titles & prompts','Create','studio/#creator'],['Starting scenarios','Create','studio/#intros'],['Stats & levels','Create','studio/#stats'],['Media library','Create','studio/#media'],['Keyword triggers','Create','studio/#keywords'],['Ending conditions','Create','studio/#endings'],['Play desk & branches','Create','studio/#play'],['Memories & notes','Create','studio/#memory'],['Audit & test drive','Create','studio/#audit'],['Creator backup & release','Create','studio/#transfer'],['Settings & feature map','Create','studio/#settings'],
